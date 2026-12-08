@@ -26,7 +26,7 @@ We strongly encourage control practitioners, researchers, and UAV enthusiasts to
 - **Provide constructive feedback**
 - **Propose edits through [GitHub](https://github.com/andrealaffly/ACSL_flightstack-aero.git)**
 
-At the moment, this code is designed for quad-biplanes (QRBPs), which are quadcopters with two parallel wings. This architecture currently supports up to 8 motors and, in the future, will be improved to support additional classes of fixed-wing aircraft.
+The stack supports quad-biplanes (QRBPs), which are quadcopters with two parallel wings, and includes a selectable medium quadcopter (QUADM) backstepping controller. This architecture currently supports up to 8 motors and, in the future, will be improved to support additional classes of fixed-wing aircraft.
 
 ## Outlook on the Control Architecture
 
@@ -39,7 +39,7 @@ Both loops are governed by nonlinear equations of motion.
 
 ### Available Control Solutions
 
-This software currently offers two control solutions for the inner and outer loops:
+The QRBP inner and outer loops include two control designs:
 
 1. **Continuous-Time Feedback-Linearizing Control Law** combined with a **PID (Proportional-Integral-Derivative) Control Law**.
 2. The above control law is augmented by a **Model Reference Adaptive Control (MRAC) System**, incorporating an aerodynamic model. The aerodynamic lift and drag forces are deduced from experimental data points of a NACA0012 airfoil. 
@@ -61,6 +61,20 @@ This flight stack is compatible with **[ROS2 Galactic](https://docs.ros.org/en/g
 
 - Provided by a motion capture system over UDP (or, alternatively, GNSS).
 - IMU (Inertial Measurement Unit) from the Pixhawk flight controller.
+
+### QUADM adaptive backstepping
+
+The QUADM uses an MRAC translational outer loop, geometric adaptive backstepping for body moments, and its own four-motor mixer. From the workspace root, select it for the ROS 2 `start` executable and run its two regression cases with
+
+```bash
+colcon build --packages-up-to acsl_flight --cmake-args -DACSL_QUADM_BACKSTEPPING=ON -DBUILD_TESTING=ON
+colcon test --packages-select acsl_flight --ctest-args -R quadm_backstepping
+colcon test-result --verbose
+```
+
+The default build selects QRBP MRAC_OBSERVER. Set `-DACSL_QUADM_BACKSTEPPING=OFF` to restore the normal selector in a build directory previously configured for QUADM. `BACKSTEPPING.use_constraint` in the QUADM gain file selects the ellipsoidal rate-error constraint. The shipped value is `true`. Both modes use the same body-frame virtual-rate derivative and nominal rigid-body torque. [QUADM gain file](src/acsl_flight/params/control_algorithms/quadm/BACKSTEPPING_GEOMETRIC/gains_BACKSTEPPING_GEOMETRIC.json)
+
+The nine adaptive features account for diagonal **inertia errors** in body axes and a matched linear body moment. The nominal tensor includes its known products of inertia. The port initializes the residual estimates at zero. Nonzero estimates from the original regressor require re-identification. The attitude logarithm uses the chart below a half-turn. Unknown products of inertia, command-filter fidelity, projected closed-loop guarantees and PX4 hardware validation remain open. [Source platform](https://github.com/andrealaffly/ACSL-flightstack-winged/tree/8fabec381e4d7c99f294abab89f065e5fe0cb8ee/src/acsl_flight/src/control/platforms/quadm/control_algorithms/BACKSTEPPING_GEOMETRIC)
 
 ## Usage Instructions
 To run the code you first need superuser control of your flight computer. Run:

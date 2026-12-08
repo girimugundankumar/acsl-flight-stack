@@ -44,6 +44,7 @@
 #define PROJECTION_OPERATOR_HPP
 
 #include <Eigen/Dense>
+#include <stdexcept>
 
 /**
  * For reference: A. L'Afflitto, "Notes on Adaptive Control and Estimation", Springer, Sec. 3.5. or
@@ -333,6 +334,33 @@ inline MatrixProjectionOutput<Derived1> projectionMatrix(
   return {projected_matrix, vector_projection_output.projection_operator_activated};
 }
 } // namespace _ellipsoid_
+
+namespace _column_ball_
+{
+// The rotational backstepping law projects each input channel independently.
+template<typename X, typename Y, typename E>
+inline MatrixProjectionOutput<X> projectionMatrixColumnsBall(
+    const Eigen::MatrixBase<X>& estimate, const Eigen::MatrixBase<Y>& update,
+    const Eigen::MatrixBase<E>& error, double mu, double x_max, double epsilon)
+{
+    static_assert(X::RowsAtCompileTime == Y::RowsAtCompileTime &&
+                  X::ColsAtCompileTime == Y::ColsAtCompileTime, "Mismatched adaptive gain dimensions");
+    static_assert(E::ColsAtCompileTime == 1, "Expected a column error vector");
+    if (!(mu >= 0.0 && x_max >= 0.0 && epsilon > 0.0))
+        throw std::invalid_argument("Invalid backstepping projection parameters");
+
+    MatrixProjectionOutput<X> result{update, false};
+    if (error.norm() > mu) {
+        for (Eigen::Index j = 0; j < estimate.cols(); ++j) {
+            const auto column = _ball_::projectionVector<X::RowsAtCompileTime>(
+                estimate.col(j), update.col(j), x_max, epsilon);
+            result.projected_matrix.col(j) = column.projected_vector;
+            result.projection_operator_activated |= column.projection_operator_activated;
+        }
+    }
+    return result;
+}
+} // namespace _column_ball_
 
 } // namespace _projection_operator_
 

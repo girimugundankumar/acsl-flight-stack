@@ -457,12 +457,12 @@ namespace _utilities_
 
     // Assign a map for elements from the boost array to the states after integration.
     template<typename T, int Rows, int Cols, std::size_t N>
-    inline void assignElementsToMembers(Eigen::Matrix<T, Rows, Cols>& entity, boost::array<T, N>& x,
+    inline void assignElementsToMembers(Eigen::Matrix<T, Rows, Cols>& entity, const boost::array<T, N>& x,
                                         int& current_index)
     {
         // Map the segment of the boost array to the Eigen matrix
         Eigen::Map<Eigen::Matrix<T, Rows, Cols>>(entity.data(), Rows, Cols) = 
-            Eigen::Map<Eigen::Matrix<T, Rows, Cols>>(x.data() + current_index, Rows, Cols);
+            Eigen::Map<const Eigen::Matrix<T, Rows, Cols>>(x.data() + current_index, Rows, Cols);
 
         // Update the current index by the number of elements in the matrix
         current_index += Rows * Cols;

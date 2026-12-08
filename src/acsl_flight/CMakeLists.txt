@@ -32,6 +32,8 @@
 cmake_minimum_required(VERSION 3.8)
 project(acsl_flight)
 
+option(ACSL_QUADM_BACKSTEPPING "Select the QUADM adaptive backstepping controller for start" OFF)
+
 # Set CMake build type to release
 set(CMAKE_BUILD_TYPE Release)
 
@@ -93,8 +95,16 @@ include_directories(${Boost_INCLUDE_DIRS}
                     ${CMAKE_CURRENT_SOURCE_DIR}/include/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/
                     ${CMAKE_CURRENT_SOURCE_DIR}/include/control/platforms/qrbp/control_algorithms/MRAC_HYBRID/
                     ${CMAKE_CURRENT_SOURCE_DIR}/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/
+                    ${CMAKE_CURRENT_SOURCE_DIR}/include/control/platforms/quadm/
+                    ${CMAKE_CURRENT_SOURCE_DIR}/include/control/platforms/quadm/control_algorithms/BACKSTEPPING_GEOMETRIC/
                     ${CMAKE_CURRENT_SOURCE_DIR}/include/control/platforms/rostestdrone/
                     ${CMAKE_CURRENT_SOURCE_DIR}/include/control/platforms/rostestdrone/control_algorithms/PID/)
+
+add_library(quadm_backstepping STATIC
+  src/control/platforms/quadm/control_algorithms/BACKSTEPPING_GEOMETRIC/BACKSTEPPING_GEOMETRIC_TD.cpp
+  src/control/platforms/quadm/control_algorithms/BACKSTEPPING_GEOMETRIC/BACKSTEPPING_GEOMETRIC_TD_logger.cpp
+)
+target_link_libraries(quadm_backstepping PRIVATE ${Boost_LIBRARIES})
 
 # add source files
 set(SOURCES
@@ -130,9 +140,13 @@ set(SOURCES
 
 # add executable
 add_executable(start ${SOURCES})
+if(ACSL_QUADM_BACKSTEPPING)
+  target_compile_definitions(start PRIVATE
+    SELECTED_PLATFORM=__QUADM__ SELECTED_CONTROLLER=__BACKSTEPPING_GEOMETRIC__)
+endif()
 
 # Link against Boost libraries and realsense2 libraries
-target_link_libraries(start ${Boost_LIBRARIES} realsense2::realsense2)
+target_link_libraries(start quadm_backstepping ${Boost_LIBRARIES} realsense2::realsense2)
 
 # ament dependencies
 ament_target_dependencies(start rclcpp px4_msgs std_msgs lifecycle_msgs rclcpp_lifecycle)
@@ -144,6 +158,19 @@ install(TARGETS
 )
 
 if(BUILD_TESTING)
+  add_executable(test_quadm_backstepping
+    test/quadm_backstepping.cpp
+    src/piecewise_polynomial_trajectory/piecewise_polynomial_trajectory.cpp
+    include/utils/lyapunov_solver/continuous_lyapunov_equation.cpp)
+  target_compile_definitions(test_quadm_backstepping PRIVATE
+    SELECTED_PLATFORM=__QUADM__ SELECTED_CONTROLLER=__BACKSTEPPING_GEOMETRIC__)
+  target_link_libraries(test_quadm_backstepping quadm_backstepping ${Boost_LIBRARIES})
+  foreach(mode IN ITEMS constrained unconstrained)
+    add_test(NAME quadm_backstepping_${mode} COMMAND test_quadm_backstepping ${mode})
+    set_tests_properties(quadm_backstepping_${mode} PROPERTIES
+      WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../..")
+  endforeach()
+
   find_package(ament_lint_auto REQUIRED)
   # the following line skips the linter which checks for copyrights
   # uncomment the line when a copyright and license is not present in all source files

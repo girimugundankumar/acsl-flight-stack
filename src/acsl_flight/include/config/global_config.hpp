@@ -63,6 +63,7 @@ inline constexpr uint16_t WEATHER_PORT = 53000; // <-- Confirm this matches the 
 // Define named constants for controller types
 #define __QRBP__ 1
 #define __ROSTESTDRONE__ 2
+#define __QUADM__ 3
 
 /*********************************************************************************************************************
   CONTROLLER selection
@@ -75,12 +76,17 @@ inline constexpr uint16_t WEATHER_PORT = 53000; // <-- Confirm this matches the 
 #define __MRAC_OMEGA__    4
 #define __MRAC_HYBRID__   5
 #define __MRAC_OBSERVER__ 6
+#define __BACKSTEPPING_GEOMETRIC__ 7
 
 // SELECT here the PLATFORM you are using ---------------------------------------------------------------------------
+#ifndef SELECTED_PLATFORM
 #define SELECTED_PLATFORM __QRBP__
+#endif
 
 // SELECT here the CONTROLLER you want to run -----------------------------------------------------------------------
+#ifndef SELECTED_CONTROLLER
 #define SELECTED_CONTROLLER __MRAC_OBSERVER__
+#endif
 
 /*********************************************************************************************************************
   HELPER BLOCK OF CODE - MODIFY ONLY IF THERE ARE CHANGES TO CONTROLLERS OR UDP NETWORKING
@@ -152,6 +158,17 @@ inline constexpr uint16_t WEATHER_PORT = 53000; // <-- Confirm this matches the 
 
         #error "ERROR: Unsupported controller type selected"
 
+    #endif
+
+#elif SELECTED_PLATFORM == __QUADM__
+
+    constexpr const char* platform_of_choice = "quadm";
+
+    #if SELECTED_CONTROLLER == __BACKSTEPPING_GEOMETRIC__
+        #include "BACKSTEPPING_GEOMETRIC_TD.hpp"
+        using _picked_controller_ = _quadm_::_backstepping_geometric_::backstepping_geometric;
+    #else
+        #error "Unsupported QUADM controller"
     #endif
 
 #else 
