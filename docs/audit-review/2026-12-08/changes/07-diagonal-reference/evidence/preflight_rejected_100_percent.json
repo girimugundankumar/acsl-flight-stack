@@ -1,0 +1,252 @@
+{
+  "passed": false,
+  "checks": [
+    {
+      "declared_uncertainty": {
+        "absolute_tolerance_kg_m2": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "entrywise_percent": 100.0
+      },
+      "error": "Offline inertia check failed: uncertainty ball is not uniformly SPD",
+      "gain_file": "/tmp/diagonal-preflight-tests-w5gautxf/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+      "nominal_inertia_kg_m2": [
+        [
+          0.00677586,
+          1.21e-06,
+          9.14e-06
+        ],
+        [
+          1.21e-06,
+          0.00639639,
+          2.15e-06
+        ],
+        [
+          9.14e-06,
+          2.15e-06,
+          0.01061757
+        ]
+      ],
+      "passed": false,
+      "platform": "quadm",
+      "reference_decay_per_s": [
+        35.0,
+        30.0,
+        5.5
+      ],
+      "scope": "offline inertia, reference damping and inertia-induced gain admissibility; not full-aircraft flight certification"
+    },
+    {
+      "declared_uncertainty": {
+        "absolute_tolerance_kg_m2": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "entrywise_percent": 100.0
+      },
+      "error": "Offline inertia check failed: uncertainty ball is not uniformly SPD",
+      "gain_file": "/tmp/diagonal-preflight-tests-w5gautxf/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_2L/gains_MRAC_GEOMETRIC_2L.json",
+      "nominal_inertia_kg_m2": [
+        [
+          0.00677586,
+          1.21e-06,
+          9.14e-06
+        ],
+        [
+          1.21e-06,
+          0.00639639,
+          2.15e-06
+        ],
+        [
+          9.14e-06,
+          2.15e-06,
+          0.01061757
+        ]
+      ],
+      "passed": false,
+      "platform": "quadm",
+      "reference_decay_per_s": [
+        35.0,
+        30.0,
+        30.0
+      ],
+      "scope": "offline inertia, reference damping and inertia-induced gain admissibility; not full-aircraft flight certification"
+    },
+    {
+      "declared_uncertainty": {
+        "absolute_tolerance_kg_m2": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "entrywise_percent": 100.0
+      },
+      "error": "Offline inertia check failed: uncertainty ball is not uniformly SPD",
+      "gain_file": "/tmp/diagonal-preflight-tests-w5gautxf/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_NA_EBCI/gains_MRAC_GEOMETRIC_NA_EBCI.json",
+      "nominal_inertia_kg_m2": [
+        [
+          0.00677586,
+          1.21e-06,
+          9.14e-06
+        ],
+        [
+          1.21e-06,
+          0.00639639,
+          2.15e-06
+        ],
+        [
+          9.14e-06,
+          2.15e-06,
+          0.01061757
+        ]
+      ],
+      "passed": false,
+      "platform": "quadm",
+      "reference_decay_per_s": [
+        35.0,
+        30.0,
+        30.0
+      ],
+      "scope": "offline inertia, reference damping and inertia-induced gain admissibility; not full-aircraft flight certification"
+    },
+    {
+      "compiled_ZEDF9P": 1,
+      "declared_uncertainty": {
+        "absolute_tolerance_kg_m2": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "entrywise_percent": 100.0
+      },
+      "error": "Offline inertia check failed: uncertainty ball is not uniformly SPD",
+      "gain_file": "/tmp/diagonal-preflight-tests-w5gautxf/src/acsl_flight/params/control_algorithms/qrbp/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+      "nominal_inertia_kg_m2": [
+        [
+          0.02353227,
+          -1.1e-07,
+          0.0004791
+        ],
+        [
+          -1.1e-07,
+          0.01623841,
+          -1.28e-06
+        ],
+        [
+          0.0004791,
+          -1.28e-06,
+          0.02753728
+        ]
+      ],
+      "passed": false,
+      "platform": "qrbp",
+      "reference_decay_per_s": [
+        6.3,
+        5.4,
+        0.9900000000000001
+      ],
+      "scope": "offline inertia, reference damping and inertia-induced gain admissibility; not full-aircraft flight certification"
+    },
+    {
+      "declared_uncertainty": {
+        "absolute_tolerance_kg_m2": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "entrywise_percent": 100.0
+      },
+      "error": "Offline inertia check failed: uncertainty ball is not uniformly SPD",
+      "gain_file": "/tmp/diagonal-preflight-tests-w5gautxf/src/acsl_flight/params/control_algorithms/x8/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+      "nominal_inertia_kg_m2": [
+        [
+          0.01589049,
+          -1.17e-05,
+          0.00071388
+        ],
+        [
+          -1.17e-05,
+          0.01390128,
+          1.036e-05
+        ],
+        [
+          0.00071388,
+          1.036e-05,
+          0.01399882
+        ]
+      ],
+      "passed": false,
+      "platform": "x8",
+      "reference_decay_per_s": [
+        28.0,
+        24.0,
+        24.0
+      ],
+      "scope": "offline inertia, reference damping and inertia-induced gain admissibility; not full-aircraft flight certification"
+    }
+  ],
+  "test_only": "100% deliberately inconsistent examples in temporary copies"
+}

@@ -1,0 +1,5 @@
+TEST ONLY: 10% entrywise inertia bound in temporary gain copies; flight files unchanged.
+Test trajectory mode: normal (repository selection unchanged)
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/PID/PID_TD.cpp
+analytic filter errors 7.37954e-08, 4.17978e-09, 2.47967e-10; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/quadm/control_algorithms/PID/PID_TD.cpp: 26 checks

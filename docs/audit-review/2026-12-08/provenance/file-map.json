@@ -1,0 +1,1291 @@
+[
+  {
+    "reference_path": "docs/Attitude-Reference-MRAC.md",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "32688bfcf63b0d6530557c6f51d2fa72ae234d885f78730c79be0d116b48c56c",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac"
+    ]
+  },
+  {
+    "reference_path": "docs/Common-Frame-Initialization.md",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "e43d895790c0d2619151ed67dd25cb671cc45952cd80992dff5f529f2bc64c68",
+    "stages": [
+      "01-common-frame",
+      "02-yaw-05-08",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "docs/Control-Correction-TODO.md",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "b571e3ad7cb7de706f7f8e145befc8ccb4fab259fd34999a7dda8727e33ee4d6",
+    "stages": [
+      "03-weighted-gradient",
+      "04-section6-leakage",
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "07-diagonal-reference",
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "docs/Diagonal-Reference-Preflight.md",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "09fa61f3c3b0940d46518d0d40734e8889c465e6e64cb4a23e9a3c8356161e40",
+    "stages": [
+      "07-diagonal-reference",
+      "08-stage-integration"
+    ]
+  },
+  {
+    "reference_path": "docs/Direct-Geometric-MRAC.md",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "cab0e34b4776e134383d47df3b635290e2177377e82b4edff58375f3ceb80f5e",
+    "stages": [
+      "06-direct-mrac",
+      "07-diagonal-reference",
+      "08-stage-integration"
+    ]
+  },
+  {
+    "reference_path": "docs/Numerical-Integration.md",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "855a9191788fce72c3b2e1e316ae69834df1964a47e6e826e5ba145da4b2cf18",
+    "stages": [
+      "08-stage-integration"
+    ]
+  },
+  {
+    "reference_path": "docs/Rotational-MRAC-Section6-Audit.md",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "c7b35e7a8407333a3f0d2a41063686e930a089d3bca9794004334fbd0a0322de",
+    "stages": [
+      "04-section6-leakage",
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "07-diagonal-reference"
+    ]
+  },
+  {
+    "reference_path": "docs/Yaw-04-Controller-Initialization.md",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "8d7cf6c7b7b38eda417e0b70ebdcdb1543e377b9682da564028aefaf0b3befc1",
+    "stages": [
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "docs/Yaw-05-08-Corrections.md",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "97589d738bebfd1f237243ab60f84c90ab73e74b814b34bffe0ee46cc600a7ca",
+    "stages": [
+      "02-yaw-05-08",
+      "03-weighted-gradient",
+      "08-stage-integration"
+    ]
+  },
+  {
+    "reference_path": "docs/Yaw-13-Body-Gradient.md",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "ac2458232fd3758f66e0f6ea924d1dd8ff039a309f3aa3bcd9b39e002a9e7012",
+    "stages": [
+      "03-weighted-gradient"
+    ]
+  },
+  {
+    "reference_path": "docs/audits/YAW-04/Change-Inventory.md",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "94c20acc8df6ae0d2ff535d9125193aa4a83c93d54c1a659bdaca5e18e7f11e9",
+    "stages": [
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "docs/audits/YAW-04/Issue-Register.md",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "d9330830f21e729325427bdd185334df6c9cc0918d904364afe1c4ac71ba4103",
+    "stages": [
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "docs/audits/YAW-04/Validation.md",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "ee5aadff16036cb795566134c36d638f19dad2a3e7daf791cdc915f8c25a1233",
+    "stages": [
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/CMakeLists.txt",
+    "target_path": "src/acsl_flight/CMakeLists.txt",
+    "classification": "DIVERGED_REVIEW_REQUIRED",
+    "reference_base_sha256": "5642e646127932b9a8d0439b208f1906716bac16bde73458f1ac9a69a2110073",
+    "target_dev_sha256": "429e988789f3ecbc2de55702ca26b545ffa7998b14b4619da72ebc9dc04d027a",
+    "final_reference_sha256": "db4e60fca84a93f0670bc942636b17869105f6e28b75b354a9b20a40852ca296",
+    "stages": [
+      "01-common-frame",
+      "02-yaw-05-08",
+      "04-section6-leakage",
+      "05-inertia-experiment"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/control.hpp",
+    "target_path": "src/acsl_flight/include/control/control.hpp",
+    "classification": "DIVERGED_REVIEW_REQUIRED",
+    "reference_base_sha256": "c37e3c33b10f3df754b21277f9956719249a0e4e87d38ebc306a312c006a22ec",
+    "target_dev_sha256": "c0913772cbfaa42e3c76846c97e4eeac443f260560bd87a02af555d8d2c1adaa",
+    "final_reference_sha256": "10d3d5df29e2392f8dbc30db382270d68c745175d296cf843ded7b2ff89f99f7",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/flight_activation.hpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "13469a37fb7714834de40d59ab8f3cdcbe4c6e56d49be6d2d0963d6aa08b9c41",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/qrbp/aerodynamics/aero_qrbp.hpp",
+    "target_path": "src/acsl_flight/include/control/platforms/qrbp/aerodynamics/aero_qrbp.hpp",
+    "classification": "DIVERGED_REVIEW_REQUIRED",
+    "reference_base_sha256": "a1a8a67ef0bf61a1561beff6024245c2d234755c30c3d77df85845f524122aeb",
+    "target_dev_sha256": "0dbe6f14b8316ddf77a14739e3468fda33c61abb703c1d5dce7381219780e8e1",
+    "final_reference_sha256": "d4e74108f77f65ac86b277028628ad8994454d0284f718034b67d9f5b572344e",
+    "stages": [
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.hpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "dc9f4e66a741b9930bef4264102b1201c8ff82a47e8d22a24110abbf87f027f3",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "a868ceb27eafbfa423c300ba923fe86defb6f51cee4cb6a083f4adb5a657bbbd",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_members.hpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "4012c2298facb560cce2ab8ee117832b48e07317752f3a9d6258c80f3a4f07c9",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "0c1102c12053337b22e11d8b9e772487dbaa0e0a6ea2b1ff1723435816a7ad5f",
+    "stages": [
+      "02-yaw-05-08",
+      "03-weighted-gradient",
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.hpp",
+    "target_path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.hpp",
+    "classification": "DIVERGED_REVIEW_REQUIRED",
+    "reference_base_sha256": "60a10d36eda5cc5586c78194cff20c87a4ef9815fdb028f27970460f7f34d8c9",
+    "target_dev_sha256": "8c14f3849d9691c7e032a6d8576934911a165c8bac0eae869650a58e93e74c7a",
+    "final_reference_sha256": "8e890115b5ffb5653e627650fe3063395553100ff365b5a8ad2316b5253e263f",
+    "stages": [
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER_members.hpp",
+    "target_path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER_members.hpp",
+    "classification": "DIVERGED_REVIEW_REQUIRED",
+    "reference_base_sha256": "b3680e83a94c79d04e5ed51ac79e021360c216f70ccc8668fae262c7102f88e4",
+    "target_dev_sha256": "b9ee253225ca77c9a475c6ba7c659b56eee7b6f16684b868e0dcff4a1b75d227",
+    "final_reference_sha256": "a621ad3d419cc045906a162f51291d25639a2f77748088460e04ef6d3ab70e80",
+    "stages": [
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA.hpp",
+    "target_path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA.hpp",
+    "classification": "DIVERGED_REVIEW_REQUIRED",
+    "reference_base_sha256": "0a9d981d5365cfb6fdd9a463f96f1c78fff42e1214ad78da72845b2dcea9afe0",
+    "target_dev_sha256": "5cdf1f0b93a67b8ed8d11112be9cc1c4d99a1619026474fd030207f29f9ac3a0",
+    "final_reference_sha256": "7c842a54315c7244a3df2cf03f187102eeb4c7c0c76024cd3542275841cdefc1",
+    "stages": [
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA_members.hpp",
+    "target_path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA_members.hpp",
+    "classification": "SAME_AS_AUDITED_BASE_REVIEW_REQUIRED",
+    "reference_base_sha256": "d3f31b6f6dccc31143a7685a23ff2e1b9a9192306b1c346b7bd5813b3c66ee8e",
+    "target_dev_sha256": "d3f31b6f6dccc31143a7685a23ff2e1b9a9192306b1c346b7bd5813b3c66ee8e",
+    "final_reference_sha256": "9efbe03451319458087bb84a0182a7cd2864a862e8829f7a443b52bfe206123e",
+    "stages": [
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA.hpp",
+    "target_path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA.hpp",
+    "classification": "SAME_AS_AUDITED_BASE_REVIEW_REQUIRED",
+    "reference_base_sha256": "a4d72476478b60ed2b06e9d40f230ea97ac041c355e6bc6df7b2e042288e9315",
+    "target_dev_sha256": "a4d72476478b60ed2b06e9d40f230ea97ac041c355e6bc6df7b2e042288e9315",
+    "final_reference_sha256": "9f3315501453655f749536835656fdaa2872cfa5efbd38096ea79f2d73d5c835",
+    "stages": [
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA_members.hpp",
+    "target_path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA_members.hpp",
+    "classification": "SAME_AS_AUDITED_BASE_REVIEW_REQUIRED",
+    "reference_base_sha256": "eb06a636cf9936a4cafb63e8c145378de5349f34d8e015dbbcad743d7a5e9d7c",
+    "target_dev_sha256": "eb06a636cf9936a4cafb63e8c145378de5349f34d8e015dbbcad743d7a5e9d7c",
+    "final_reference_sha256": "e2adcf644f95cfe0a0ffe5419bf550419d2ad51eaa7f5bb73d20951921d08b04",
+    "stages": [
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/BACKSTEPPING_GEOMETRIC/BACKSTEPPING_GEOMETRIC_TD.hpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "ce18198a9f7d7c0389e99bbdb3b95972b796c1e5e4ea6dc737eee96a4b2e7666",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "aa22bac13304fba09f3b0cd1964667f5d0c0b9f58d594db5c49f44d8ee404457",
+    "stages": [
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/BACKSTEPPING_GEOMETRIC/BACKSTEPPING_GEOMETRIC_TD_members.hpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "4d348a86eb2f751d47b234f3b79d487644cd0845fe5dbc4bfb303408ceb92132",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "8d5e012c57dbbf559c12a4ab8e145002d73d6fb2d084a81c07166e538431b822",
+    "stages": [
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.hpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "d74ae45b391ea2ee03f4a75bd84c6e07326ed424f146756071671cb8312d5848",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "763ed9ae560c3e12870b7e0b3a94bf1e09f0654e4e6224d8ad34d1b3c27e4082",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD_members.hpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "9110c3c9007ba36caae2a4bea736124c43f5c4d648df722185b832db533a0e34",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "11c54dcf963b61a815c52786fed1b757d15aa41585d6976134e91c64b1c6d377",
+    "stages": [
+      "02-yaw-05-08",
+      "03-weighted-gradient",
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.hpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "50c91389331ccfa800c439fc4b2bb44308d3b6028731dc7d36c9829fcf732169",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "15b536a91d4dd1ad468696d4d6eec7037cca7a0e17c48aaaed2fd40ce70f7a4f",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD_members.hpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "4c2ed0fd1f9d90bd26f521d1880fee07d6c7441f2d7b9d9ad2deeeecaa80b78d",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "78eb21efbaa261e8842511011c891969efe3aa9d87732743474fa92b29edb0a7",
+    "stages": [
+      "02-yaw-05-08",
+      "03-weighted-gradient",
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.hpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "c3d5ec9fae11ba808455b51ace55e9b1b859d328953c3097bf855b31c546d5fb",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "bf71df5e4cd93764bd8e41f9d39cec02e6ce4001a859ed9d9ae2edfb638665dc",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD_members.hpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "fbc0f0cf31441954607f89eedcf05aed9efda9044b666635f024f2708cc1cb61",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "a5429ec909ca1743cf80294d4043f3b62749b3e766ddf8df1c587936a5b550af",
+    "stages": [
+      "02-yaw-05-08",
+      "03-weighted-gradient",
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD.hpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "9f8d95ddcd1585d8079894f3bcd226953b616fee6151730240b59859df8263b1",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "a927cc19ae8f4b73c7918edc4b5fa61df04a51d76c8ae96366cf98ac92f5a14a",
+    "stages": [
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD_members.hpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "6aba155470b4ffa63c2d2e5c5b9c0471cf9ad74e48b7995b4c9b1aa892a4af68",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "579b2a3d81fd254f1b0620edb03bc0c6b2f49a304c7a482f05ffc51c45ba23fe",
+    "stages": [
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/NMPC_HYBRID/NMPC_HYBRID_TD.hpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "b51f8c8800eb6cb7271de52c1882175a1628a4069d1ea038e86e85a07f1b85ff",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "12c2505471c805343756b1bdc023c7bf9e89d2fb7cf398794db173bc74314d71",
+    "stages": [
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/NMPC_HYBRID/NMPC_HYBRID_TD_members.hpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "b28666a4f316bbebe4994bee4cddb5c4e034c7cfc31f66abb2a93cdf3ab0e44d",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "e698f7f031075a06eb73685cc3aebff5698b5824f5d1a85da3fb4f1db452e3d6",
+    "stages": [
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/PID/PID_TD.hpp",
+    "target_path": "src/acsl_flight/include/control/platforms/rostestdrone/control_algorithms/PID/PID_TD.hpp",
+    "classification": "RENAMED_CANDIDATE_REQUIRES_ADAPTATION",
+    "reference_base_sha256": "5e3d96ee1b5fdf43e906270b6301923271b63904cbb04a576775ae081f1b01a8",
+    "target_dev_sha256": "20d1d4fec0699b84e374b4311c8091c2348617fe967d0196095b258382227e34",
+    "final_reference_sha256": "bb2d50d70d15d8b63ca3c0b72a7041f5211307bff40bac285e7ee9908f9fc6ae",
+    "stages": [
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/PID/PID_TD_members.hpp",
+    "target_path": "src/acsl_flight/include/control/platforms/rostestdrone/control_algorithms/PID/PID_TD_members.hpp",
+    "classification": "RENAMED_CANDIDATE_REQUIRES_ADAPTATION",
+    "reference_base_sha256": "e8e812af86198e2122c3a6d5625c0a8d1ac85c2b7070afd756e40b5b1dea1b60",
+    "target_dev_sha256": "62583ef74f6668fe0a0a62a0d6ace3e0047383464b4bf176b296fc16f817f59e",
+    "final_reference_sha256": "c2c3e0a5da2ca650a33b6a9e433cdb5e705f29a9421b5fca3acd96ec87fa4d75",
+    "stages": [
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.hpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "ea044745922df8084276d47e14d127f2b7f3ea6fd7ef0bf140031b0812ac6514",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "7ebee79bb3021ff9a4ee3b6ebd73bced62b491df66b0895985eabba4b2852d79",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8_members.hpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "53566a1c28dbf5e1acbc66cab6f78821a5c4e87647e17c3afbd8d65662aec81a",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "66bb4876cf1779b1315201254ee0aa19182735017f6ebb683ae5418e14502258",
+    "stages": [
+      "02-yaw-05-08",
+      "03-weighted-gradient",
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/flight_params/flight_params.hpp",
+    "target_path": "src/acsl_flight/include/flight_params/flight_params.hpp",
+    "classification": "DIVERGED_REVIEW_REQUIRED",
+    "reference_base_sha256": "7072ceaaf8640a7a91d37e492370ca589bb15b08c06e67dcd32886a1e5c6a823",
+    "target_dev_sha256": "3f734657a2fb23ebe27f202f3523e80ce019d2558c17a38c5635da7abe05db37",
+    "final_reference_sha256": "4367d2b39d5be803fc8fa8626b23b74a7c599fbf1ba59a4ca806ab30c8dd318c",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/read_pix/control_frame.hpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "58de05225c190346b9b5bd371be7c14d8da170a4204defd92264742239eda848",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/read_pix/read_pix.hpp",
+    "target_path": "src/acsl_flight/include/read_pix/read_pix.hpp",
+    "classification": "SAME_AS_AUDITED_BASE_REVIEW_REQUIRED",
+    "reference_base_sha256": "2e96425aafea2bf303fe56e3af41919ff85790e303fa3abba8f4957f0f865180",
+    "target_dev_sha256": "2e96425aafea2bf303fe56e3af41919ff85790e303fa3abba8f4957f0f865180",
+    "final_reference_sha256": "a9bbd4528bbfbb2aae63ad8d64cff02690b9e29755e514ec464611ccea0d75aa",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/utils/adaptive_laws/adaptive_laws.hpp",
+    "target_path": "src/acsl_flight/include/utils/adaptive_laws/adaptive_laws.hpp",
+    "classification": "DIVERGED_REVIEW_REQUIRED",
+    "reference_base_sha256": "24fe4bad9b5428f8ee4e9e5822e8d268e456491989e0914890be6f501f1ea036",
+    "target_dev_sha256": "95d08b03604fe718986adc67c574ca19d85d518c0b1e529b23728f510219e8a9",
+    "final_reference_sha256": "6513c7a4bd509c9aef5ba225ca350288fd4480fa994e10cad8381d830db75be6",
+    "stages": [
+      "06-direct-mrac"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/utils/adaptive_laws/signed_adaptive_update.hpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "047d7a62a25afa7b8da0ef4888edfa9c27c8990f35d99b21b0655a218a4760b6",
+    "stages": [
+      "04-section6-leakage",
+      "06-direct-mrac"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/utils/control_algorithm_base/control_algorithm_base.hpp",
+    "target_path": "src/acsl_flight/include/utils/control_algorithm_base/control_algorithm_base.hpp",
+    "classification": "DIVERGED_REVIEW_REQUIRED",
+    "reference_base_sha256": "106cb48e08f9e4fd37e6f02dd2d3bd1cb9568c54c6e31045fd302a65acb13b28",
+    "target_dev_sha256": "d202db207fb46954d08589c56ac0c81bc632ac114e6c248d15efed3ddaed3a4a",
+    "final_reference_sha256": "0e598e19145cac066e019bd1f02cb60c697b5b83f0ab79138cd394f4949ff921",
+    "stages": [
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/utils/control_algorithm_base/controller_initialization.hpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "899bdf823a1f9d946be072b22e738c28f29f51df24c98dce0b2a424488fd6ea4",
+    "stages": [
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/utils/flightstack_helpers/attitude_commands.hpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "14b7bd2162af3ec91ed449ab0eed04450e4a693a79e5667980244faa1df9f004",
+    "stages": [
+      "02-yaw-05-08",
+      "03-weighted-gradient"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/utils/flightstack_helpers/direct_geometric_mrac.hpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "739ee6403aceb225a73b2e676fb1f0784a27a759726d38b9c83ec58ade068ccd",
+    "stages": [
+      "06-direct-mrac",
+      "07-diagonal-reference"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/utils/flightstack_helpers/helper_functions.hpp",
+    "target_path": "src/acsl_flight/include/utils/flightstack_helpers/helper_functions.hpp",
+    "classification": "DIVERGED_REVIEW_REQUIRED",
+    "reference_base_sha256": "4e2219c188b6f03f992242d662b20a2270fa4143f5ba09aa482ca68a9d538f5d",
+    "target_dev_sha256": "4b356e4c721c5342ec5f108151c81db3c92db8f2d0aaee01d17028b29c02534a",
+    "final_reference_sha256": "1dfb4725aaaca24612237773c8d743f292df02c2e3789a20083880c1d89643f6",
+    "stages": [
+      "08-stage-integration"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/utils/flightstack_helpers/integration_stage.hpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "8dd87ea06bfe8650780306491758d5b0c24a379c11bbc507e7f7419a103aaddf",
+    "stages": [
+      "08-stage-integration"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/include/vehicle_class/vehicle_class.hpp",
+    "target_path": "src/acsl_flight/include/vehicle_class/vehicle_class.hpp",
+    "classification": "SAME_AS_AUDITED_BASE_REVIEW_REQUIRED",
+    "reference_base_sha256": "85b0445653e8aeb5ca23a8cbcf73b8955ebeed8319993aa6b3a0becdc5dac72c",
+    "target_dev_sha256": "85b0445653e8aeb5ca23a8cbcf73b8955ebeed8319993aa6b3a0becdc5dac72c",
+    "final_reference_sha256": "b7579f546c8817f910a943e0c27ea887cdac98fdf7c59f820ad7ba6b325cdd70",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/params/control_algorithms/qrbp/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "9ba369d1176b8baa1eb339f1624f536fb5560aa99d076dc6c75a053d0c6c63fd",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "f2fe6b1b96d34e3a7fe5b093e4d8544502812ef82ac6ed58b7759ea71295c756",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "07-diagonal-reference"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "2b169fc5875221ebfb0e72fc0335a6b2d278b88425abf7fde39ac08a8a6fc9dd",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "b0526c18cef1cb5ed264424b8d56d210477cf8d876deb2470e47f38d282b3f33",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "07-diagonal-reference"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_2L/gains_MRAC_GEOMETRIC_2L.json",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "f6c7198b6cf5dd6e7c0cbd49a55309c33cacc01614fb8d228fdb28e5ecc7f1cf",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "2b2950e153b84dac156f41110a8286a4963511d9b5914390c6773cbd3dc42087",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "07-diagonal-reference"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_NA_EBCI/gains_MRAC_GEOMETRIC_NA_EBCI.json",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "7dc9065bbd4b43f60d7daeae875f94aad01331a01ef3115214c5747990411a88",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "94e905cdd3422ba8f77ae10e15e0cc5b711ee77be77761513419d1082de7946d",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "07-diagonal-reference"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/params/control_algorithms/x8/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "f4131b9c8ae4438654ab31704fd97c32bf9e28e47f7f5d2f88ba5e01c9d07a67",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "749c1d061551eea05c0e0c9a05a200a5d5df27d1ddb942f3caff9af83f00c983",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "07-diagonal-reference"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/params/flight_params/flight_main_params.json",
+    "target_path": "src/acsl_flight/params/flight_params/flight_main_params.json",
+    "classification": "DIVERGED_REVIEW_REQUIRED",
+    "reference_base_sha256": "6640c96f084796b62d5845971ecbba0a899a674fcbb0eacb2dfdcf5ff9e7ce6e",
+    "target_dev_sha256": "fcabbe60b86c798ff27d533cbd4e749792b2ce15c0b6610c2b099d1b15f1d22c",
+    "final_reference_sha256": "7b6b58ebbbda013bb333b5d7887240cb58d365073f26f9cf9984dbd8734c6539",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/control.cpp",
+    "target_path": "src/acsl_flight/src/control/control.cpp",
+    "classification": "DIVERGED_REVIEW_REQUIRED",
+    "reference_base_sha256": "2ec135dd4a53fd881cbe1242a8263a0df39874549750595885dcab461e9f4efe",
+    "target_dev_sha256": "f15ce492260e0b47f238b17ecc289d133c8f88e810e6bae7270b3260229d1ce0",
+    "final_reference_sha256": "2a73893062383d462e81c9c94bda8be5da966b5e6d2d04ea92173d462851ba11",
+    "stages": [
+      "01-common-frame",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "c3b0f9a689674af0c06cc8f6d5054a15dadfa6463a12b1cc070749fee99f4b1d",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "4a9e65175cc4b0ff56cf4d997da19dfe6910d88d1cc1ef5a0d5f9fd6095e0ab4",
+    "stages": [
+      "02-yaw-05-08",
+      "03-weighted-gradient",
+      "04-section6-leakage",
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_logger.cpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "ab318580307a6eb6cf9b376fe7153069851508aad7ec5ef8f5a43747ff8927cd",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "ec4c5081dd27fe49a7cc09889082124c55dcbaedda1a43f855c33f9eebbcc16f",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.cpp",
+    "target_path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.cpp",
+    "classification": "DIVERGED_REVIEW_REQUIRED",
+    "reference_base_sha256": "358131de03c875236fac311da74b4cd003716f1a695b91748b41b04957d2d460",
+    "target_dev_sha256": "e6e7c82d72f11807021c7ce7844aeb06fd597ad40ed6a918f02fa8d828b4887f",
+    "final_reference_sha256": "000435dd7c7324ac70bd06b519e8838dfd80b1b927f0888d080244fa65334058",
+    "stages": [
+      "02-yaw-05-08",
+      "06-direct-mrac",
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA.cpp",
+    "target_path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA.cpp",
+    "classification": "DIVERGED_REVIEW_REQUIRED",
+    "reference_base_sha256": "bb20b56c8075cfda716f5b1cf2f82cb7c339abf2baaa7915ba07740f0d329923",
+    "target_dev_sha256": "d6bd44ce14a594ccf2d4326786025eead092b78b325b5a7be6fbd0157a662319",
+    "final_reference_sha256": "0a763cb3bfd0cc1def26cef573f0c7788ad7ac18295c60096c609d8cffc8d414",
+    "stages": [
+      "02-yaw-05-08",
+      "06-direct-mrac",
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA.cpp",
+    "target_path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA.cpp",
+    "classification": "SAME_AS_AUDITED_BASE_REVIEW_REQUIRED",
+    "reference_base_sha256": "f2ef9df77fc508a2ea0053d7ad6e595aabcd57394601dedebb096546ae9df75d",
+    "target_dev_sha256": "f2ef9df77fc508a2ea0053d7ad6e595aabcd57394601dedebb096546ae9df75d",
+    "final_reference_sha256": "0cbe4070f82944f0344faac716848da3c61d203b1cb51ece1c232044b1924d6d",
+    "stages": [
+      "02-yaw-05-08",
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/BACKSTEPPING_GEOMETRIC/BACKSTEPPING_GEOMETRIC_TD.cpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "f6abcf6b593f784c7dc00076de454e623950e443246b046f599a6c5def7e66d2",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "0b80e503b87fdf1ee91b16a28828df4eaa198fd62bd1eb5802ccf4e0b52e4d19",
+    "stages": [
+      "06-direct-mrac",
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "c8bfb3b3fb511ce9a952e5554a1691dc0a0fb54e50bb80d978b28b0e4f60532b",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "9ce082738f5e6ab3571be95304f468c877b84ac4adc9c063b011aa70d2ecc200",
+    "stages": [
+      "02-yaw-05-08",
+      "03-weighted-gradient",
+      "04-section6-leakage",
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD_logger.cpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "746b80584a7246ade377d5e5d81e76b89c0d4861613d342874b7f845c3888624",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "3dd8cbee236577d1c146dfe659d0ed09f87c08b26d25423c842bdf8007c52cc5",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "489b9d0c918d480ff0ccf8036487fbf98f8b060cb76b7e93a89e306b3e462f46",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "b0b4ad9b00a77dd080633fd2cfdf455bc731dddebdf6f5bd73589cd06e086f9d",
+    "stages": [
+      "02-yaw-05-08",
+      "03-weighted-gradient",
+      "04-section6-leakage",
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD_logger.cpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "45c09ddfbf32bb7f89cca94dc206bb002f44067b18952e2908bc8dd821d9fb1f",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "00538ea0b45d517bcec68ab6a56749559b37e91ebd43bfe9c827a4f14506a051",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "1ff279ad7c2aa8270de78eced6a8f267f90bd23cf912134cd85cfa2b48c220aa",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "e13cf1202e6b00e52891dd76f66fdf0f5e7882a0bc1fcec50ec091fc9a3b5440",
+    "stages": [
+      "02-yaw-05-08",
+      "03-weighted-gradient",
+      "04-section6-leakage",
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD_logger.cpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "70b5cae9089dd9599d89ba7cc5068ae088383fa54243f74f0f4a243def64e181",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "5ff24f7c1fa3ac9d37f1f70fab77a99b7299518b768eed14c119c3775407f33f",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD.cpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "7a4dec46957f83a594eaa619a6c5e7684f7421c3e3b8e909ab03e7bf9bd6ebf3",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "a0d97dd1555b8f4265ce695eb457d4d158af9ca417bbd0e57d03628d09179bed",
+    "stages": [
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/NMPC_HYBRID/NMPC_HYBRID_TD.cpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "299772885fb63a8b6c5e3594cf433e61b745015bd21494b05f1d88c717428aee",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "2c790b3a5ed0305b88cd11d1acf1a3f0a756ac494ce7456f761ed1c422aa6408",
+    "stages": [
+      "06-direct-mrac",
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/PID/PID_TD.cpp",
+    "target_path": "src/acsl_flight/src/control/platforms/rostestdrone/control_algorithms/PID/PID_TD.cpp",
+    "classification": "RENAMED_CANDIDATE_REQUIRES_ADAPTATION",
+    "reference_base_sha256": "96d4521c7b947b505e79e54498d1b822f4fa82aec2141d3c697593ec1ea375f4",
+    "target_dev_sha256": "1d1d949cb22dd00cb2c72781361bbb05305db18bf666e93bea75ae3f3d399317",
+    "final_reference_sha256": "3e5881169e1ab337d87da83b06fb7886927aa5298b1c4f8bc630b75b5d563a56",
+    "stages": [
+      "02-yaw-05-08",
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "ba0934d7aa53dce83e1b7fb503597497cfb47f6573fc4c1028c8536fa208edaa",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "754d5d066aa8ce7cdc27a4582b3bdcd5dbc2309b74608c4ecf293f92b2ebca19",
+    "stages": [
+      "02-yaw-05-08",
+      "03-weighted-gradient",
+      "04-section6-leakage",
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8_logger.cpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "2f7a68873b4bc76bbeb45190f14bb7e2ff7e08b4140656f1f20e8bd45d8be208",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "92c3112549c6855afd0476d11a930405cef53d36206971fd0f659bd1fc1be948",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/flight_params/flight_params.cpp",
+    "target_path": "src/acsl_flight/src/flight_params/flight_params.cpp",
+    "classification": "DIVERGED_REVIEW_REQUIRED",
+    "reference_base_sha256": "6bccb82b72eb4bc06433118a32d3e753fca2b1e283100e8fd9db6dba874a69b1",
+    "target_dev_sha256": "2e4811feddaefa8787f8f600373a7920e39ac13d5be9340af189ba267340f3c3",
+    "final_reference_sha256": "68150ec10545e69e637bc18387be3cf4a24bcb925f0cc570f58adf42e8df0a68",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/lockstep/lockstep_node.cpp",
+    "target_path": null,
+    "classification": "AUDITED_PATH_ABSENT_ON_DEV",
+    "reference_base_sha256": "09907059335ef8f7f0bba324ecbafe687a8a30c06758c6a6a963617c0a54acb3",
+    "target_dev_sha256": null,
+    "final_reference_sha256": "3bb4381cdee8cd692bb06524955ccc483eb20f431cf8697f327c8768dea620cd",
+    "stages": [
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/read_pix/read_pix.cpp",
+    "target_path": "src/acsl_flight/src/read_pix/read_pix.cpp",
+    "classification": "SAME_AS_AUDITED_BASE_REVIEW_REQUIRED",
+    "reference_base_sha256": "011b72582ffbc50f72d3326f975da080796aafbf81605415e5e161e3d2538d42",
+    "target_dev_sha256": "011b72582ffbc50f72d3326f975da080796aafbf81605415e5e161e3d2538d42",
+    "final_reference_sha256": "72b22d15096489f941a1b6342bfb82339de96cbf9a7973f1a40712be4d976559",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/src/vehicle_class/vehicle_class.cpp",
+    "target_path": "src/acsl_flight/src/vehicle_class/vehicle_class.cpp",
+    "classification": "SAME_AS_AUDITED_BASE_REVIEW_REQUIRED",
+    "reference_base_sha256": "26a81e1eef80927a2c9c52f55489d70d092d3b28f96904c7f2ea1e482b50294c",
+    "target_dev_sha256": "26a81e1eef80927a2c9c52f55489d70d092d3b28f96904c7f2ea1e482b50294c",
+    "final_reference_sha256": "4b4caa29d10a768f0e0ada3a5451646f1933134702f96ac60666980ca6ba25e4",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/check_direct_mrac_preflight.py",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "421670eb0656a65f002104bf998f3c8643ddd1a49c4bf2b38af9fd35bfe69890",
+    "stages": [
+      "07-diagonal-reference"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/preflight_direct_mrac.cpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "5abab816f8201efa0b3b6817636a87d2a5480bba332990aa704801deb283964d",
+    "stages": [
+      "07-diagonal-reference"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/run_attitude_reference_simulation.py",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "d60515d1160af781a9a0478f2ca91c5133eacd91e0111261c1391d3a86916a42",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/run_common_frame_tests.py",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "51e865192dd4a1120a17bdc83ab4fc6b8f6aa18fe0808abbba9b1c4bbb178bc3",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/run_integration_tests.py",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "26adf38281d655168faf4ab26ae5cd2acb1a9a9521d64f50c13904c5b576bef8",
+    "stages": [
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/run_yaw_controller_tests.py",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "a25cb3c24ef0c7db56e671256a5c96af20bf52e4ab0c52c970500f468abf4c50",
+    "stages": [
+      "02-yaw-05-08",
+      "04-section6-leakage",
+      "05-inertia-experiment",
+      "07-diagonal-reference"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/simulate_attitude_reference.cpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "75d2cdb5fc08977e3164dc11d79d43470ca5665db07706c1ed16ac512cbcbecc",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "07-diagonal-reference"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/stubs/control_config.hpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "33e534f1e886f1fc692ebfbd6eb5db71731687bc72c2fea7e9ba62d9b4ca5fca",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/stubs/px4_msgs/msg/actuator_motors.hpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "690d7db3a27da791ef69bfa2167efa88fbf9615b9b8a367bc62afa457c905556",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/stubs/px4_msgs/msg/offboard_control_mode.hpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "79df49b36cfcb06d775f5da18102ab4e8cb01869130f4df21a7c642dd6eb7cf4",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/stubs/px4_msgs/msg/vehicle_command.hpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "43dc97476f483eb895843745c9cf59af2de45f87cbebdb18663277e188e96c0a",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/stubs/px4_msgs/msg/vehicle_control_mode.hpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "01c5d1ce9951671e0843ecf29410f1412ac7fb4823fc906a724fb142fe0ae48d",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/stubs/px4_msgs/msg/vehicle_odometry.hpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "ece63bb8198c31ef43bfab5a3a33a377ec412be10687ed43173fa7e736aad0e3",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/stubs/rclcpp/rclcpp.hpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "14924a0f89c0e250f2e4c6fb31c42b8eaab48f9e86a9931eaa757ccf4cf11456",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/test_attitude_commands.cpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "d800248155984d8415852a25ada1c1956cadb60f22aea9f379681e83f0498d75",
+    "stages": [
+      "02-yaw-05-08",
+      "03-weighted-gradient"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/test_attitude_reference_mrac.cpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "6ebdcbbddd3e784f14b9076edc948ba5be2b78d301163a5b9bd0ce99125aebda",
+    "stages": [
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "07-diagonal-reference"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/test_control_frame.cpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "f9494698f5584ef321bf93ec7aa39b8a9c8884e92a8545f5b0cd098369e7ad5f",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/test_controller_initialization.cpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "4bc068dfb66adfb9646343ce8649d1ab0ea2f5667b850605d4936619738dd74e",
+    "stages": [
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/test_controller_integration.cpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "5b261562fcc5154a0851cc46d5fd61100cb375fec739afb03cc505393b555b1b",
+    "stages": [
+      "08-stage-integration",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/test_controller_yaw.cpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "4f166addab61c22238b2a3700929d65424dbc85bdf6a03a71c148b5907f2d790",
+    "stages": [
+      "02-yaw-05-08",
+      "03-weighted-gradient",
+      "04-section6-leakage",
+      "05-inertia-experiment",
+      "06-direct-mrac",
+      "07-diagonal-reference",
+      "08-stage-integration"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/test_flight_config.cpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "90b853196f2ef5d17bdb20bff99a1fcdf9ec38d2676b5ab1340fd902b994cbd4",
+    "stages": [
+      "01-common-frame"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/test_node_adapters.cpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "a5995ffcc7ad9faeff810658e2162191c24484469f71d514cc3e59ee690c3c00",
+    "stages": [
+      "01-common-frame",
+      "09-yaw04-startup"
+    ]
+  },
+  {
+    "reference_path": "src/acsl_flight/test/test_signed_adaptive_update.cpp",
+    "target_path": null,
+    "classification": "NEW_REFERENCE_FILE",
+    "reference_base_sha256": null,
+    "target_dev_sha256": null,
+    "final_reference_sha256": "bb0202836df8d29ab21798340456f97472bebfdc235fd86ab738c27597f90c3f",
+    "stages": [
+      "04-section6-leakage",
+      "06-direct-mrac"
+    ]
+  }
+]

@@ -1,0 +1,59 @@
+TEST ONLY: 10% entrywise inertia bound in temporary gain copies; flight files unchanged.
+Test trajectory mode: normal (repository selection unchanged)
+Compiling actual controller: src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp
+analytic filter errors 4.62239e-05, 2.61583e-06, 1.55122e-07; ratios 17.6709, 16.863
+PASS integration src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp: 27 checks
+Repeating integration regression in legacy rotational mode: src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp
+analytic filter errors 4.62239e-05, 2.61583e-06, 1.55122e-07; ratios 17.6709, 16.863
+PASS integration src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp: 27 checks
+Compiling actual controller: src/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.cpp
+analytic filter errors 1.72993e-07, 5.15315e-09, 1.60739e-10; ratios 33.5702, 32.0592
+PASS integration src/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.cpp: 25 checks
+Compiling actual controller: src/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA.cpp
+analytic filter errors 1.72993e-07, 5.15315e-09, 1.60739e-10; ratios 33.5702, 32.0592
+PASS integration src/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA.cpp: 25 checks
+Compiling actual controller: src/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA.cpp
+analytic filter errors 4.62245e-05, 2.61586e-06, 1.55124e-07; ratios 17.6709, 16.863
+PASS integration src/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA.cpp: 25 checks
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/BACKSTEPPING_GEOMETRIC/BACKSTEPPING_GEOMETRIC_TD.cpp
+analytic filter errors 4.62263e-05, 2.61596e-06, 1.5513e-07; ratios 17.6709, 16.863
+PASS integration src/control/platforms/quadm/control_algorithms/BACKSTEPPING_GEOMETRIC/BACKSTEPPING_GEOMETRIC_TD.cpp: 25 checks
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp
+analytic filter errors 4.62242e-05, 2.61584e-06, 1.55123e-07; ratios 17.6709, 16.863
+PASS integration src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp: 27 checks
+Repeating integration regression in legacy rotational mode: src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp
+analytic filter errors 4.62242e-05, 2.61584e-06, 1.55123e-07; ratios 17.6709, 16.863
+PASS integration src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp: 27 checks
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp
+analytic filter errors 4.62242e-05, 2.61584e-06, 1.55123e-07; ratios 17.6709, 16.863
+PASS integration src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp: 27 checks
+Repeating integration regression in legacy rotational mode: src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp
+analytic filter errors 4.62242e-05, 2.61584e-06, 1.55123e-07; ratios 17.6709, 16.863
+PASS integration src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp: 27 checks
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp
+analytic filter errors 4.62242e-05, 2.61584e-06, 1.55123e-07; ratios 17.6709, 16.863
+PASS integration src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp: 27 checks
+Repeating integration regression in legacy rotational mode: src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp
+analytic filter errors 4.62242e-05, 2.61584e-06, 1.55123e-07; ratios 17.6709, 16.863
+PASS integration src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp: 27 checks
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD.cpp
+In file included from /tmp/acsl-yaw-controllers-rv4ov48u/test_access.hpp:55,
+                 from /tmp/acsl-yaw-controllers-rv4ov48u/test_unit.cpp:1:
+/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD_members.hpp:128:75: error: ‘Zero’ is not a member of ‘std::array<Eigen::Matrix<double, 4, 1>, 30>’
+  128 |     std::array<Eigen::Matrix<double, NU, 1>, NH> U_ref = decltype(U_ref)::Zero();            // Reference motor thrusts over the horizon
+      |                                                                           ^~~~
+/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD_members.hpp:130:67: error: ‘Zero’ is not a member of ‘std::array<Eigen::Matrix<double, 4, 1>, 30>’
+  130 |     std::array<Eigen::Matrix<double, NU, 1>, NH> U = decltype(U)::Zero();                // Planned motor thrusts over the horizon
+      |                                                                   ^~~~
+/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD_members.hpp:132:75: error: ‘Zero’ is not a member of ‘std::array<Eigen::Matrix<double, 4, 1>, 30>’
+  132 |     std::array<Eigen::Matrix<double, NU, 1>, NH> U_new = decltype(U_new)::Zero();            // Candidate motor thrusts during the line search
+      |                                                                           ^~~~
+/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD_members.hpp:134:73: error: ‘Zero’ is not a member of ‘std::array<Eigen::Matrix<double, 4, 1>, 30>’
+  134 |     std::array<Eigen::Matrix<double, NU, 1>, NH> k_ff = decltype(k_ff)::Zero();             // Feed-forward correction per step
+      |                                                                         ^~~~
+Traceback (most recent call last):
+  File "/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/test/run_integration_tests.py", line 157, in <module>
+    subprocess.run(args + [str(unit)] + objects + ['-Wl,--gc-sections','-o',str(binary)],cwd=repo,check=True)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['g++', '-std=c++17', '-O0', '-g0', '-Wno-deprecated-declarations', '-ffunction-sections', '-fdata-sections', '-I/tmp/acsl-yaw-controllers-rv4ov48u', '-I/workspace/scratch/63aab214f993/dependencies/boost_1_86_0', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/utils/eigen', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/utils/json/include', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/WeatherAPP', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/config', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/qrbp', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/qrbp/aerodynamics', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OMEGA', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/PID_OMEGA', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/quadm', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/quadm/control_algorithms/BACKSTEPPING_GEOMETRIC', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/quadm/control_algorithms/NMPC', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/quadm/control_algorithms/NMPC_HYBRID', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/quadm/control_algorithms/PID', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/x8', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/flight_bridge', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/flight_main', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/flight_params', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/lockstep', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/lockstep_trajectory', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/mocap', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/piecewise_polynomial_trajectory', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/read_pix', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/udp_driver/io_context', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/udp_driver/udp_driver', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/udp_driver/udp_socket', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/utils/adaptive_laws', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/utils/adaptive_laws/operators', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/utils/control_algorithm_base', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/utils/flight_log', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/utils/flightstack_helpers', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/utils/lyapunov_solver', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/utils/user_defined_trajectory_base', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/vehicle_class', '-I/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/include/vio', '/tmp/acsl-yaw-controllers-rv4ov48u/test_unit.cpp', '/tmp/acsl-yaw-controllers-rv4ov48u/continuous_lyapunov_equation.o', '/tmp/acsl-yaw-controllers-rv4ov48u/piecewise_polynomial_trajectory.o', '-Wl,--gc-sections', '-o', '/tmp/acsl-yaw-controllers-rv4ov48u/controller_tests']' returned non-zero exit status 1.

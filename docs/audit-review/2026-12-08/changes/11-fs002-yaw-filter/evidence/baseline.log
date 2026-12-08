@@ -1,0 +1,65 @@
+Dependency src/acsl_flight/include/utils/eigen: 9df21dc8b4b576a7aa5c0094daa8d7e8b8be60f0
+Dependency src/acsl_flight/include/utils/json: 8c391e04fe4195d8be862c97f38cfe10e2a3472e
+g++ (Debian 14.2.0-19) 14.2.0
+Testing actual QRBP MRAC_PID; UBSan: False
+FAIL: init q roll
+FAIL: init q pitch
+FAIL: init q roll rate
+FAIL: init q pitch rate
+FAIL: init b pitch
+FAIL: init b yaw
+FAIL: init b pitch rate
+FAIL: init b yaw rate
+FAIL: init unused q yaw derivative
+FAIL: init retained q rate
+FAIL: init retained b rate
+FAIL: pack b yaw rate
+FAIL: pack b yaw rate
+FAIL: computed derivative reaches packed slot
+FAIL: computed derivative reaches packed slot
+FAIL: cached-RHS yaw update
+FAIL: cached-RHS yaw update
+FAIL: updated yaw acceleration output
+FAIL: computed derivative reaches packed slot
+FAIL: computed derivative reaches packed slot
+FAIL: cached-RHS yaw update
+FAIL: cached-RHS yaw update
+FAIL: updated yaw acceleration output
+FAIL: computed derivative reaches packed slot
+FAIL: computed derivative reaches packed slot
+FAIL: cached-RHS yaw update
+FAIL: cached-RHS yaw update
+FAIL: updated yaw acceleration output
+FAIL: computed derivative reaches packed slot
+FAIL: computed derivative reaches packed slot
+FAIL: cached-RHS yaw update
+FAIL: cached-RHS yaw update
+FAIL: updated yaw acceleration output
+FAIL: computed derivative reaches packed slot
+FAIL: computed derivative reaches packed slot
+FAIL: cached-RHS yaw update
+FAIL: cached-RHS yaw update
+FAIL: updated yaw acceleration output
+FAIL: mode-selected yaw acceleration
+FAIL: computed derivative reaches packed slot
+FAIL: computed derivative reaches packed slot
+FAIL: cached-RHS yaw update
+FAIL: cached-RHS yaw update
+FAIL: updated yaw acceleration output
+FAIL: mode-selected yaw acceleration
+FAIL: computed derivative reaches packed slot
+FAIL: computed derivative reaches packed slot
+FAIL: cached-RHS yaw update
+FAIL: cached-RHS yaw update
+FAIL: updated yaw acceleration output
+FAIL: mode-selected yaw acceleration
+FAIL: computed derivative reaches packed slot
+FAIL: computed derivative reaches packed slot
+FAIL: cached-RHS yaw update
+FAIL: cached-RHS yaw update
+FAIL: updated yaw acceleration output
+FAIL: mode-selected yaw acceleration
+FAIL: three-tick command propagation first state
+FAIL: three-tick command propagation second state
+FAIL: three-tick acceleration output
+FAIL: 254 checks; 60 failures

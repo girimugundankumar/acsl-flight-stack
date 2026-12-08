@@ -1,0 +1,1757 @@
+diff --git a/docs/Attitude-Reference-MRAC.md b/docs/Attitude-Reference-MRAC.md
+new file mode 100644
+index 0000000..bfc593d
+--- /dev/null
++++ b/docs/Attitude-Reference-MRAC.md
+@@ -0,0 +1,261 @@
++# Attitude-aware reference with physical-inertia adaptation
++
++Repository: `andrealaffly/ACSL-flightstack-winged`. This revision follows the
++Section 6 correction package on audited base
++`8fabec381e4d7c99f294abab89f065e5fe0cb8ee`. Nothing is pushed to GitHub.
++
++## Implementation and selection
++
++A new, explicitly selectable **experimental** rotational design is integrated
++in QUADM MRAC_GEOMETRIC, MRAC_GEOMETRIC_2L, MRAC_GEOMETRIC_NA_EBCI, QRBP
++MRAC_GEOMETRIC and X8 MRAC_GEOMETRIC. It shares one implementation in
++`include/utils/flightstack_helpers/attitude_reference_mrac.hpp`.
++
++In the selected controller's gains JSON, `rotational_design` accepts:
++
++- `legacy`: the preceding corrected rotational implementation; this remains the
++  checked-in setting in all five files. Missing selectors retain this setting.
++- `attitude_reference_inertia_v1`: the new design, using the explicit
++  `ATTITUDE_REFERENCE_INERTIA` settings in the same file.
++
++Selection is startup-only; hot switching between designs is not supported.
++Unknown selections and invalid enabled-mode settings fail configuration.
++The tests select the new mode in memory and exercise actual source methods;
++no repository selection or deployed controller was changed. This is a new
++adaptive parameterization, not a claim that Section 6's original Kx/Kr/Theta
++architecture has acquired a proof by changing its reference command alone.
++
++## Why the reference integrator and old adaptation are excluded
++
++Adding attitude feedback to the old rate reference while retaining its integral
++of reference-rate error permits stationary solutions with
++`Ki * integral = -c * g`. Such solutions can have nonzero attitude error.
++The new design has no reference integral. It also does not reuse the old
++Kx/Kr/Theta estimates, baseline-cancellation regressor, or stacked-matrix
++projection. Their matching and metric issues remain documented in the preceding
++audit. The rotational EBCI addition is excluded from this new design, including
++when its legacy enable flag is true. The NA_EBCI outer-loop behavior is retained.
++
++## Model and definitions
++
++Use the body-coordinate rigid-body equation
++
++\[
++J\dot\omega+\omega\times J\omega=\tau+M_a,
++\qquad J=J^T>0,
++\]
++
++with constant actual J. Let `R` and `Rd` map current and desired body coordinates
++to the common control frame. Define
++
++\[
++Q=R_d^T R,\quad G=\operatorname{diag}(a_1,a_2,a_3),\quad
++U=\operatorname{tr}[G(I-Q)],\quad g=(GQ-Q^TG)^\vee,
++\]
++\[
++v=R^TR_d\Omega_d,\quad z=\omega_r-v,\quad e=\omega-\omega_r.
++\]
++
++Then `dot U=g^T(e+z)`. All rate vectors in the implementation use current-body
++components. The desired derivative is the **ordinary component derivative**
++`dot v`, not `dot v+omega cross v`.
++
++The new reference dynamics and torque are
++
++\[
++\dot\omega_r=\dot v-Kz-cg,
++\]
++\[
++\tau=\hat J\dot\omega_r+\omega\times\hat J\omega-k_R g-D e-\bar M_a,
++\]
++
++where `c>0`, `k_R>0`, and K,D are positive diagonal matrices. The reference
++contains the attitude objective; the additional `-k_R g` torque cancels the
++attitude/rate coupling in the joint energy derivative. It must not be removed
++on the assumption that the reference term makes it redundant.
++
++## Six physical parameters and exact matching
++
++Factor the nominal inertia as `J0=L L^T`. Use an orthonormal basis of symmetric
++3-by-3 matrices: the three unit diagonal matrices followed by the xy, xz, yz
++symmetric off-diagonal matrices with entries `1/sqrt(2)`. Denote them E_i and set
++
++\[
++M_i=L E_i L^T,\quad
++J(\theta)=J_0+\sum_{i=1}^{6}\theta_iM_i,
++\quad
++Y_i=M_i\dot\omega_r+\omega\times M_i\omega.
++\]
++
++Every symmetric constant inertia has such a representation. The nominal torque
++uses J0 and the adaptive torque is `Y hat(theta)`. The regressor includes square
++rate terms associated with products of inertia; it is not limited to the three
++cross products in the previous implementation. No inverse of the estimated
++inertia is used in the command.
++
++For exact aerodynamic cancellation, the physical error equation is
++
++\[
++J\dot e=-k_R g-D e+Y\tilde\theta,
++\qquad \tilde\theta=\hat\theta-\theta^*.
++\]
++
++This replaces the old rate-only linear matching target. It does not require an
++unknown diagonal input-effectiveness matrix or an identity baseline-cancellation
++parameter. Full non-diagonal positive-definite actual inertia is included.
++Unknown aerodynamic coefficients, time-varying inertia, rotor dynamics and
++external moments are not automatically covered by this six-parameter model.
++
++## Projection and the joint Lyapunov inequality
++
++The configuration supplies a scalar adaptation rate `gamma>0` and radii
++`0<rho_inner<rho_outer<1`. Define
++
++\[
++h(\hat\theta)=\frac{\|\hat\theta\|^2-\rho_{inner}^2}
++{\rho_{outer}^2-\rho_{inner}^2}.
++\]
++
++For the proof configuration, with leakage and dead-zone disabled, the
++unprojected update is `y=-gamma Y^T e`. When h>0 and `hat(theta)^T y>0`, the
++operator returns `y-h hat(theta) [hat(theta)^T y]/||hat(theta)||^2`; otherwise
++it returns y. If `||theta*||<=rho_inner`,
++
++\[
++\tilde\theta^T[\operatorname{Proj}(\hat\theta,y)-y]\le0.
++\]
++
++Here the adaptive state is one physical six-vector and gamma is scalar.
++There is no unknown output-weighting Lambda in its parameter metric. Thus the
++matrix-projection counterexample from the preceding audit does not apply to
++this parameterization; it still applies to the unchanged legacy construction.
++
++Consider
++
++\[
++V=k_R U+\frac{k_R}{2c}\|z\|^2+\frac12 e^T J e
++  +\frac{1}{2\gamma}\|\tilde\theta\|^2.
++\]
++
++Combining the reference, rigid-body and adaptive equations gives
++
++\[
++\dot V\le -\frac{k_R}{c}z^TKz-e^TDe.
++\]
++
++Both g-z terms and g-e terms cancel, as does `e^T Y tilde(theta)`. This is the
++joint inequality missing from a simple addition of `-c g` to the old reference.
++For a **constant desired attitude**, exact aerodynamic cancellation, constant J,
++continuous-time actuation without clipping, and the stated ideal-parameter
++bound, LaSalle's argument applies on a compact sublevel set: the zero-dissipation
++invariant set has e=z=0 and g=0. The condition
++
++\[
++V(0)<2 k_R\min\{a_1+a_2,a_1+a_3,a_2+a_3\}
++\]
++
++excludes every undesired critical attitude, so attitude and angular-rate errors
++converge to zero in that sublevel. Parameter convergence to the actual inertia
++is not claimed. At the implemented warm start, e(0)=0 and hat(theta)(0)=0,
++a checkable sufficient certificate using only the assumed inner bound is
++`k_R U(0) + k_R/(2c) ||omega(0)-v(0)||^2 + rho_inner^2/(2 gamma)`
++strictly below the same critical value. This bound can be conservative; the
++code does not enforce it or claim arbitrary-state recovery. The joint inequality also holds for moving references with the
++exact ordinary derivative, but the autonomous LaSalle argument must not simply
++be copied to a general time-varying tracking claim.
++
++Because `||sum theta_i E_i||_2 <= ||theta||_2`, a projected estimate satisfies
++
++\[
++(1-\rho_{outer})J_0\preceq\hat J\preceq(1+\rho_{outer})J_0.
++\]
++
++The default experimental radii 0.2 and 0.3 refer to the Frobenius norm of the
++**relative symmetric inertia correction** `L^{-1}(J-J0)L^{-T}`, not a torque
++parameter or componentwise percentage. Actual membership in the inner set is
++an operating assumption requiring identification/evidence. Positive definiteness
++of an estimate does not assert all rigid-body inertia realizability constraints.
++
++## Robustification, filtering and saturation limits
++
++Settings permit optional leakage and a ramp dead-zone on `||e||`; defaults are
++zero, which is the configuration used for the theorem and convergence tests.
++With gate d and leakage sigma, the unprojected update becomes
++
++\[
++y=-\gamma d[Y^Te+\sigma\|e\|\hat\theta].
++\]
++
++The remaining parameter terms in Vdot are
++`(1-d)e^T Y tilde(theta) - d sigma ||e|| tilde(theta)^T hat(theta)`.
++They cannot be discarded or called nonpositive without further bounds.
++
++Let `delta_nu` be the error in the supplied ordinary derivative and let
++`delta_tau` include applied-minus-requested torque and residual aerodynamic or
++external moments. Additional terms are
++
++\[
++\frac{k_R}{c}z^T\delta_\nu+e^T\delta_\tau.
++\]
++
++A robust/ultimate-bound or constrained-control result needs bounds and an
++appropriate analysis of these terms. The clipping stress test illustrates the
++limitation: it recovers in that one scenario, but its energy temporarily grows.
++A three-axis torque box is not the aircraft's thrust-allocation feasible set.
++
++## Integration, initialization and logging
++
++The module warm-starts its reference at the first finite measured body rate and
++starts its relative inertia estimate at zero (nominal inertia). It retains
++measured rates and the geometric attitude error. It imports neither the old
++reference integral nor the old adaptive estimates. This closes warm-start
++consistency for these **new rotational states only**; desired-attitude/derivative
++filters and outer-loop states retain their earlier initialization.
++
++The nine new states (three reference rates and six parameters) use an independent
++RK4 implementation that reevaluates their RHS at intermediate stages, holding
++sampled measurements fixed and subdividing into at most 2 ms internal steps.
++The accepted external step is finite and in `(0,0.1]` seconds. One new command
++sample is required per advance. The old controller RHS ignores its intermediate
++RK state; it is not reused for the new dynamics. Existing old rotational slots
++are frozen in the new mode; the surrounding translational slots, including the
++2L states after them, remain active and retain their previous integration method.
++
++After each internal step, radial projection onto the outer parameter ball
++prevents finite-step parameter escape. For scalar gamma and an ideal inside the
++ball, that projection cannot increase the parameter-error energy. This discrete
++fact is not a proof of sampled-data stability for the whole aircraft. The new
++module's state is independent of legacy RK unpacking; two actual update/run
++cycles verify it is preserved and advanced once.
++
++The existing omega-reference, error and torque log fields are populated from the
++new design. Nine fields are added to each affected logger: mode active, six
++relative inertia parameters at command time, continuous projection active, and
++discrete projection active for the completed integration step. Old Kx/Kr/Theta
++log fields are inactive in this mode. The command-rate field represents the
++algebraic input `dot(omega_r)+Kp_omega_ref*omega_r` for logging compatibility;
++it is not used by the new adaptive law.
++
++## Configuration seeds and validation boundary
++
++The supplied settings are **untuned experimental seeds**. K uses the existing
++reference damping diagonal, D uses the product of nominal inertia diagonal and
++old derivative-gain diagonal, c uses the minimum old proportional gain, and k_R
++uses the minimum nominal diagonal stiffness. These do not preserve all previous
++axis gains. The QRBP seed uses the no-ZED nominal diagonal; enabling different
++hardware requires retuning/review. No parameter membership or actuator-feasibility
++claim follows from these seed choices.
++
++The actual controllers retain their desired-frame construction, derivative
++filters, outer loops, mixer and thrust clipping. The new proof is a rotational
++subsystem result; it does not certify those components or the coupled aircraft.
++The legacy outer-loop anti-leakage callers are not corrected by selecting this
++new rotational mode. Full ROS/PX4 builds, logger runtime validation, estimator
++replay, failure/takeover behavior, normal-path SIL/HIL and flight remain pending.
++Invalid enabled-mode inputs or steps throw rather than producing an unchecked
++command; integration with the deployed failure response still requires target
++validation. The checked-in legacy selection avoids an implicit flight rollout.
++
++YAW-06 remains open: this is a smooth attitude design with principal-axis
++half-turn equilibria. No hybrid switching or global recovery guarantee has been
++introduced. See the validation report for the exact-half-turn regression.
+diff --git a/docs/Control-Correction-TODO.md b/docs/Control-Correction-TODO.md
+index 02140ba..d0b785c 100644
+--- a/docs/Control-Correction-TODO.md
++++ b/docs/Control-Correction-TODO.md
+@@ -16,12 +16,17 @@ separately. A passed unit test is not a completed flight-validation task.
+   intended matching equations and document the rate/attitude conflict, excluded
+   identity baseline parameter and weighted-projection counterexample. This is
+   completion of the diagnosis, not closure of the controller-design defects.
+-- [ ] **YAW-05c — complete adaptive rotational consistency:** put an attitude
+-  objective into the reference/matching design; establish the composite proof,
+-  physical input map and inertia/aerodynamic regressor. Then implement admissible
+-  parameter bounds and a projection compatible with the Lyapunov metric. Verify
+-  nominal and adaptive closed-loop behavior with actual limits. See
+-  `Rotational-MRAC-Section6-Audit.md` for equations and acceptance boundaries.
++- [x] **YAW-05c candidate — attitude-aware reference and physical matching:**
++  implement selectable `attitude_reference_inertia_v1` in all five geometric
++  controllers, with a joint Lyapunov inequality, complete symmetric-inertia
++  regressor, admissible relative-inertia vector projection and new-state warm start.
++  See `Attitude-Reference-MRAC.md`. This is a new experimental parameterization;
++  the legacy mode's structural defects have not been reclassified as fixed.
++- [ ] **YAW-05c validation/promotion:** identify the actual inertia envelope;
++  tune the new gains and validate aerodynamic residuals, filters, sampled operation,
++  applied wrench and actuator saturation; complete the coupled outer-loop analysis
++  and target SIL/HIL before deciding whether to replace the legacy selection.
++  The proved nominal rotational sublevel result is not a full aircraft guarantee.
+ - [ ] **YAW-05d — remaining e-modification callers:** correct and test positive-
+   Gamma, subtractive-parameter calls in outer loops and other controller families;
+   the old shared helper remains in use outside the five corrected inner loops.
+diff --git a/docs/Rotational-MRAC-Section6-Audit.md b/docs/Rotational-MRAC-Section6-Audit.md
+index 8994d0d..fb7b6ca 100644
+--- a/docs/Rotational-MRAC-Section6-Audit.md
++++ b/docs/Rotational-MRAC-Section6-Audit.md
+@@ -8,6 +8,11 @@ Reference: the supplied `QRBP_Paper_JFI_Format.tex`, Section 6, particularly
+ reference material and has not been edited. Equation labels below identify the
+ source independently of LaTeX numbering.
+ 
++Status update: this report records the preceding correction and the remaining
++**legacy-mode** issues. The subsequent selectable physical-inertia design and
++its distinct proof are documented in `Attitude-Reference-MRAC.md`; it does not
++silently replace the legacy selection.
++
+ ## Result and implemented correction
+ 
+ The paper identifies the intended MRAC construction. It does not resolve the
+diff --git a/src/acsl_flight/CMakeLists.txt b/src/acsl_flight/CMakeLists.txt
+index 3b3c609..e055766 100644
+--- a/src/acsl_flight/CMakeLists.txt
++++ b/src/acsl_flight/CMakeLists.txt
+@@ -175,6 +175,10 @@ if(BUILD_TESTING)
+   add_test(NAME control_frame_tests COMMAND control_frame_tests)
+   add_executable(attitude_command_tests test/test_attitude_commands.cpp)
+   add_test(NAME attitude_command_tests COMMAND attitude_command_tests)
++  add_executable(attitude_reference_rotational_sim test/simulate_attitude_reference.cpp)
++  add_test(NAME attitude_reference_rotational_sim COMMAND attitude_reference_rotational_sim)
++  add_executable(attitude_reference_mrac_tests test/test_attitude_reference_mrac.cpp)
++  add_test(NAME attitude_reference_mrac_tests COMMAND attitude_reference_mrac_tests)
+   add_executable(signed_adaptive_update_tests test/test_signed_adaptive_update.cpp)
+   add_test(NAME signed_adaptive_update_tests COMMAND signed_adaptive_update_tests)
+   find_package(ament_lint_auto REQUIRED)
+diff --git a/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.hpp b/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.hpp
+index 42a15bf..f868d46 100644
+--- a/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.hpp
++++ b/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.hpp
+@@ -42,6 +42,7 @@
+ #include "control_algorithm_base.hpp"        // Include for the base class for the basis of control algorithms
+ #include "MRAC_GEOMETRIC_members.hpp"     // Include for all the members of the MRAC_GEOMETRIC class
+ #include "MRAC_GEOMETRIC_logger.hpp"      // Include for the logging.
++#include "attitude_reference_mrac.hpp"
+ #include "adaptive_laws.hpp"				 				 // Include for the adaptive laws.
+ 
+ #include "piecewise_polynomial_trajectory.hpp" // Include for the piecwise polynomial trajectory
+@@ -138,6 +139,8 @@ class mrac_geometric: public controller_base
+       // Define the internal parameter members of the controller 
+       controller_internal_parameters cip;
+ 
++      _attitude_reference_::Controller attitude_reference;
++
+       // Define the internal members of the controller
+       controller_internal_members cim;   
+ 
+diff --git a/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_members.hpp b/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_members.hpp
+index 34d4517..146c87c 100644
+--- a/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_members.hpp
++++ b/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_members.hpp
+@@ -137,6 +137,11 @@ struct controller_integrated_state_members {
+ 
+ // Structure for all the internal members of the controller
+ struct controller_internal_members {
++  bool attitude_reference_active=false;
++  Matrix<double,6,1> inertia_correction=Matrix<double,6,1>::Zero(); // command-time estimate
++  bool inertia_projection_active=false;
++  bool inertia_discrete_projection_active=false;
++
+   double t;                                                      // Time
+   Matrix<double, 3, 1> r_user;                            // Translational user position command
+   Matrix<double, 3, 1> r_dot_user;                        // Translational user veloctiy command
+diff --git a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.hpp b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.hpp
+index 62f6584..76ec26b 100644
+--- a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.hpp
++++ b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.hpp
+@@ -54,6 +54,7 @@ $$ $$\$$ |$$ |  $$ |$$ |  $$ |$$ |  $$ |$$ |\$  /$$ |
+ #include "control_algorithm_base.hpp"        // Include for the base class for the basis of control algorithms
+ #include "MRAC_GEOMETRIC_TD_members.hpp"     // Include for all the members of the MRAC_GEOMETRIC_TD class
+ #include "MRAC_GEOMETRIC_TD_logger.hpp"      // Include for the logging.
++#include "attitude_reference_mrac.hpp"
+ #include "adaptive_laws.hpp"				 				 // Include for the adaptive laws.
+ 
+ #include "piecewise_polynomial_trajectory.hpp" // Include for the piecwise polynomial trajectory
+@@ -150,6 +151,8 @@ class mrac_geometric: public controller_base
+       // Define the internal parameter members of the controller 
+       controller_internal_parameters cip;
+ 
++      _attitude_reference_::Controller attitude_reference;
++
+       // Define the internal members of the controller
+       controller_internal_members cim;   
+ 
+diff --git a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD_members.hpp b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD_members.hpp
+index 4651094..a11d10b 100644
+--- a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD_members.hpp
++++ b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD_members.hpp
+@@ -146,6 +146,11 @@ struct controller_integrated_state_members {
+ 
+ // Structure for all the internal members of the controller
+ struct controller_internal_members {
++  bool attitude_reference_active=false;
++  Matrix<double,6,1> inertia_correction=Matrix<double,6,1>::Zero(); // command-time estimate
++  bool inertia_projection_active=false;
++  bool inertia_discrete_projection_active=false;
++
+   double t;                                                      // Time
+   Matrix<double, 3, 1> r_user;                            // Translational user position command
+   Matrix<double, 3, 1> r_dot_user;                        // Translational user veloctiy command
+diff --git a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.hpp b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.hpp
+index 6066a53..766f945 100644
+--- a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.hpp
++++ b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.hpp
+@@ -54,6 +54,7 @@ $$ $$\$$ |$$ |  $$ |$$ |  $$ |$$ |  $$ |$$ |\$  /$$ |
+ #include "control_algorithm_base.hpp"        // Include for the base class for the basis of control algorithms
+ #include "MRAC_GEOMETRIC_2L_TD_members.hpp"     // Include for all the members of the MRAC_GEOMETRIC_2L_TD class
+ #include "MRAC_GEOMETRIC_2L_TD_logger.hpp"      // Include for the logging.
++#include "attitude_reference_mrac.hpp"
+ #include "adaptive_laws.hpp"				 				 // Include for the adaptive laws.
+ 
+ #include "piecewise_polynomial_trajectory.hpp" // Include for the piecwise polynomial trajectory
+@@ -150,6 +151,8 @@ class mrac_geometric_2l: public controller_base
+       // Define the internal parameter members of the controller 
+       controller_internal_parameters cip;
+ 
++      _attitude_reference_::Controller attitude_reference;
++
+       // Define the internal members of the controller
+       controller_internal_members cim;   
+ 
+diff --git a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD_members.hpp b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD_members.hpp
+index ec03780..6b1e98d 100644
+--- a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD_members.hpp
++++ b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD_members.hpp
+@@ -156,6 +156,11 @@ struct controller_integrated_state_members {
+ 
+ // Structure for all the internal members of the controller
+ struct controller_internal_members {
++  bool attitude_reference_active=false;
++  Matrix<double,6,1> inertia_correction=Matrix<double,6,1>::Zero(); // command-time estimate
++  bool inertia_projection_active=false;
++  bool inertia_discrete_projection_active=false;
++
+   double t;                                                      // Time
+   Matrix<double, 3, 1> r_user;                            // Translational user position command
+   Matrix<double, 3, 1> r_dot_user;                        // Translational user veloctiy command
+diff --git a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.hpp b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.hpp
+index 2055408..1d5f8d0 100644
+--- a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.hpp
++++ b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.hpp
+@@ -54,6 +54,7 @@ $$ $$\$$ |$$ |  $$ |$$ |  $$ |$$ |  $$ |$$ |\$  /$$ |
+ #include "control_algorithm_base.hpp"        // Include for the base class for the basis of control algorithms
+ #include "MRAC_GEOMETRIC_NA_EBCI_TD_members.hpp"     // Include for all the members of the MRAC_GEOMETRIC_NA_EBCI_TD class
+ #include "MRAC_GEOMETRIC_NA_EBCI_TD_logger.hpp"      // Include for the logging.
++#include "attitude_reference_mrac.hpp"
+ #include "adaptive_laws.hpp"				 				 // Include for the adaptive laws.
+ 
+ #include "piecewise_polynomial_trajectory.hpp" // Include for the piecwise polynomial trajectory
+@@ -150,6 +151,8 @@ class mrac_geometric_na_ebci: public controller_base
+       // Define the internal parameter members of the controller 
+       controller_internal_parameters cip;
+ 
++      _attitude_reference_::Controller attitude_reference;
++
+       // Define the internal members of the controller
+       controller_internal_members cim;   
+ 
+diff --git a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD_members.hpp b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD_members.hpp
+index 86099b2..0aebbc4 100644
+--- a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD_members.hpp
++++ b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD_members.hpp
+@@ -155,6 +155,11 @@ struct controller_integrated_state_members {
+ 
+ // Structure for all the internal members of the controller
+ struct controller_internal_members {
++  bool attitude_reference_active=false;
++  Matrix<double,6,1> inertia_correction=Matrix<double,6,1>::Zero(); // command-time estimate
++  bool inertia_projection_active=false;
++  bool inertia_discrete_projection_active=false;
++
+   double t;                                                      // Time
+   Matrix<double, 3, 1> r_user;                            // Translational user position command
+   Matrix<double, 3, 1> r_dot_user;                        // Translational user veloctiy command
+diff --git a/src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.hpp b/src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.hpp
+index 729184b..38653d8 100644
+--- a/src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.hpp
++++ b/src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.hpp
+@@ -43,6 +43,7 @@
+ #include "control_algorithm_base.hpp"        // Include for the base class for the basis of control algorithms
+ #include "MRAC_GEOMETRIC_X8_members.hpp"     // Include for all the members of the MRAC_GEOMETRIC_X8 class
+ #include "MRAC_GEOMETRIC_X8_logger.hpp"      // Include for the logging.
++#include "attitude_reference_mrac.hpp"
+ #include "adaptive_laws.hpp"				 				 // Include for the adaptive laws.
+ 
+ #include "piecewise_polynomial_trajectory.hpp" // Include for the piecwise polynomial trajectory
+@@ -139,6 +140,8 @@ class mrac_geometric: public controller_base
+       // Define the internal parameter members of the controller 
+       controller_internal_parameters cip;
+ 
++      _attitude_reference_::Controller attitude_reference;
++
+       // Define the internal members of the controller
+       controller_internal_members cim;   
+ 
+diff --git a/src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8_members.hpp b/src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8_members.hpp
+index b879fb7..eee7ab6 100644
+--- a/src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8_members.hpp
++++ b/src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8_members.hpp
+@@ -135,6 +135,11 @@ struct controller_integrated_state_members {
+ 
+ // Structure for all the internal members of the controller
+ struct controller_internal_members {
++  bool attitude_reference_active=false;
++  Matrix<double,6,1> inertia_correction=Matrix<double,6,1>::Zero(); // command-time estimate
++  bool inertia_projection_active=false;
++  bool inertia_discrete_projection_active=false;
++
+   double t;                                                      // Time
+   Matrix<double, 3, 1> r_user;                            // Translational user position command
+   Matrix<double, 3, 1> r_dot_user;                        // Translational user veloctiy command
+diff --git a/src/acsl_flight/include/utils/flightstack_helpers/attitude_reference_mrac.hpp b/src/acsl_flight/include/utils/flightstack_helpers/attitude_reference_mrac.hpp
+new file mode 100644
+index 0000000..b2bd3a7
+--- /dev/null
++++ b/src/acsl_flight/include/utils/flightstack_helpers/attitude_reference_mrac.hpp
+@@ -0,0 +1,196 @@
++// SPDX-License-Identifier: BSD-3-Clause
++#pragma once
++#include "attitude_commands.hpp"
++#include <Eigen/Cholesky>
++#include <array>
++#include <algorithm>
++#include <cmath>
++#include <stdexcept>
++#include <string>
++
++// Experimental physical-inertia adaptive rotational design. See
++// docs/Attitude-Reference-MRAC.md for the joint proof and operating assumptions.
++namespace _attitude_reference_ {
++using Vec6 = Eigen::Matrix<double,6,1>;
++using Regressor = Eigen::Matrix<double,3,6>;
++struct Config {
++    double reference_attitude_gain=0., attitude_torque_gain=0.;
++    Eigen::Vector3d reference_damping=Eigen::Vector3d::Zero();
++    Eigen::Vector3d rate_damping=Eigen::Vector3d::Zero();
++    double adaptation_rate=0., inner_radius=0., outer_radius=0.;
++    double leakage=0., deadzone_start=0., deadzone_end=0.;
++};
++struct State {
++    Eigen::Vector3d reference_rate=Eigen::Vector3d::Zero();
++    Vec6 inertia_correction=Vec6::Zero();
++};
++struct Input {
++    Eigen::Matrix3d Q=Eigen::Matrix3d::Identity(); // Rd^T R
++    Eigen::Vector3d weights=Eigen::Vector3d::Ones();
++    Eigen::Vector3d omega=Eigen::Vector3d::Zero();
++    Eigen::Vector3d desired_rate=Eigen::Vector3d::Zero(); // in current body
++    Eigen::Vector3d desired_rate_dot=Eigen::Vector3d::Zero(); // ordinary derivative
++    Eigen::Vector3d nominal_aero_moment=Eigen::Vector3d::Zero();
++};
++struct Output {
++    Eigen::Vector3d gradient, rate_error, reference_error, reference_dot;
++    Eigen::Vector3d baseline, adaptive, torque;
++    Vec6 parameter_dot;
++    Regressor regressor;
++    double gate=1.;
++    bool projection_active=false;
++};
++class Controller {
++public:
++    bool enabled() const { return enabled_; }
++    bool initialized() const { return initialized_; }
++    const State& state() const { return state_; }
++    const Config& config() const { return config_; }
++    const std::array<Eigen::Matrix3d,6>& inertia_basis() const { return basis_; }
++    const Eigen::Matrix3d& nominal_inertia() const { return nominal_; }
++    bool discrete_projection_active() const { return discrete_projection_active_; }
++
++    void configure(const Config& c,const Eigen::Matrix3d& J) {
++        const auto positive=[](double x){return std::isfinite(x)&&x>0.;};
++        if(!positive(c.reference_attitude_gain)||!positive(c.attitude_torque_gain)||
++           !positive(c.adaptation_rate)||!positive(c.inner_radius)||
++           !positive(c.outer_radius)||c.inner_radius>=c.outer_radius||c.outer_radius>=1.||
++           !c.reference_damping.allFinite()||!c.rate_damping.allFinite()||
++           (c.reference_damping.array()<=0.).any()||(c.rate_damping.array()<=0.).any()||
++           !std::isfinite(c.leakage)||c.leakage<0.||
++           !std::isfinite(c.deadzone_start)||!std::isfinite(c.deadzone_end)||
++           c.deadzone_start<0.||c.deadzone_end<c.deadzone_start||
++           (c.deadzone_end==c.deadzone_start && c.deadzone_end!=0.)||
++           !J.allFinite()||!J.isApprox(J.transpose(),1.e-12))
++            throw std::invalid_argument("Invalid attitude_reference_inertia_v1 configuration");
++        Eigen::LLT<Eigen::Matrix3d> factor(J);
++        if(factor.info()!=Eigen::Success)
++            throw std::invalid_argument("Nominal inertia must be symmetric positive definite");
++        const Eigen::Matrix3d L=factor.matrixL();
++        for(int i=0;i<6;++i) {
++            Eigen::Matrix3d E=Eigen::Matrix3d::Zero();
++            if(i<3) E(i,i)=1.;
++            else {
++                const int row=i==5?1:0,col=i==3?1:2;
++                E(row,col)=E(col,row)=1./std::sqrt(2.);
++            }
++            basis_[i]=L*E*L.transpose();
++        }
++        nominal_=J;config_=c;enabled_=true;initialized_=false;
++        state_=State{};has_input_=false;discrete_projection_active_=false;
++    }
++    template<class Json>
++    void configureFromJson(const Json& j,const Eigen::Matrix3d& J) {
++        const std::string mode=j.value("rotational_design",std::string("legacy"));
++        if(mode=="legacy") {enabled_=false;initialized_=false;has_input_=false;return;}
++        if(mode!="attitude_reference_inertia_v1")
++            throw std::invalid_argument("Unknown rotational_design");
++        const auto& a=j.at("ATTITUDE_REFERENCE_INERTIA");Config c;
++        c.reference_attitude_gain=a.at("reference_attitude_gain").template get<double>();
++        c.attitude_torque_gain=a.at("attitude_torque_gain").template get<double>();
++        if(a.at("reference_damping").size()!=3||a.at("rate_damping").size()!=3)
++            throw std::invalid_argument("Rotational damping requires three diagonal entries");
++        for(int i=0;i<3;++i) {
++            c.reference_damping(i)=a.at("reference_damping").at(i).template get<double>();
++            c.rate_damping(i)=a.at("rate_damping").at(i).template get<double>();
++        }
++        c.adaptation_rate=a.at("adaptation_rate").template get<double>();
++        c.inner_radius=a.at("inner_radius").template get<double>();
++        c.outer_radius=a.at("outer_radius").template get<double>();
++        c.leakage=a.at("leakage").template get<double>();
++        c.deadzone_start=a.at("deadzone_start").template get<double>();
++        c.deadzone_end=a.at("deadzone_end").template get<double>();
++        configure(c,J);
++    }
++    // Warm-start the reference at the first valid measured body rate. No
++    // integral state or old Kx/Kr/Theta estimate is imported into this design.
++    void reset(const Eigen::Vector3d& measured_rate) {
++        if(!enabled_||!measured_rate.allFinite()) throw std::invalid_argument("Invalid reference reset");
++        state_=State{};state_.reference_rate=measured_rate;
++        initialized_=true;has_input_=false;discrete_projection_active_=false;
++    }
++    Eigen::Matrix3d estimatedInertia(const Vec6& theta) const {
++        Eigen::Matrix3d J=nominal_;
++        for(int i=0;i<6;++i)J+=basis_[i]*theta(i);
++        return J;
++    }
++    Output evaluate(const State& s,const Input& in) const {
++        Output out;
++        out.gradient=_attitude_commands_::weightedAttitudeErrorBody(in.Q,in.weights);
++        out.rate_error=in.omega-s.reference_rate;
++        out.reference_error=s.reference_rate-in.desired_rate;
++        out.reference_dot=in.desired_rate_dot-
++            config_.reference_damping.cwiseProduct(out.reference_error)-
++            config_.reference_attitude_gain*out.gradient;
++        out.baseline=nominal_*out.reference_dot+in.omega.cross(nominal_*in.omega)-
++            config_.attitude_torque_gain*out.gradient-
++            config_.rate_damping.cwiseProduct(out.rate_error)-in.nominal_aero_moment;
++        for(int i=0;i<6;++i)
++            out.regressor.col(i)=basis_[i]*out.reference_dot+in.omega.cross(basis_[i]*in.omega);
++        out.adaptive=out.regressor*s.inertia_correction;
++        out.torque=out.baseline+out.adaptive;
++        if(config_.deadzone_end>0.)
++            out.gate=std::max(0.,std::min(1.,(out.rate_error.norm()-config_.deadzone_start)/
++                                          (config_.deadzone_end-config_.deadzone_start)));
++        out.parameter_dot=-config_.adaptation_rate*out.gate*
++            (out.regressor.transpose()*out.rate_error+
++             config_.leakage*out.rate_error.norm()*s.inertia_correction);
++        const double norm2=s.inertia_correction.squaredNorm();
++        const double h=(norm2-config_.inner_radius*config_.inner_radius)/
++            (config_.outer_radius*config_.outer_radius-config_.inner_radius*config_.inner_radius);
++        const double outward=s.inertia_correction.dot(out.parameter_dot);
++        if(h>0. && outward>0.) {
++            out.parameter_dot-=h*s.inertia_correction*(outward/norm2);
++            out.projection_active=true;
++        }
++        return out;
++    }
++    Output command(const Input& in) {
++        if(!enabled_||!in.Q.allFinite()||
++           !(in.Q.transpose()*in.Q).isApprox(Eigen::Matrix3d::Identity(),1.e-6)||
++           in.Q.determinant()<=0.||!in.weights.allFinite()||
++           (in.weights.array()<=0.).any()||!in.omega.allFinite()||
++           !in.desired_rate.allFinite()||!in.desired_rate_dot.allFinite()||
++           !in.nominal_aero_moment.allFinite())
++            throw std::invalid_argument("Invalid attitude-reference input");
++        if(!initialized_)reset(in.omega);
++        last_input_=in;has_input_=true;
++        return evaluate(state_,in);
++    }
++    // True RK4 for the new internal states, with sampled measurements held
++    // during the step. This deliberately does not use the legacy RHS, which
++    // ignores intermediate RK states. Limit internal steps to 2 ms.
++    void advance(double dt) {
++        if(!enabled_)return;
++        if(!has_input_||!std::isfinite(dt)||dt<=0.||dt>.1)
++            throw std::invalid_argument("Attitude-reference step requires input and 0 < dt <= 0.1 s");
++        const int count=static_cast<int>(std::ceil(dt/.002));const double h=dt/count;
++        discrete_projection_active_=false;
++        const auto offset=[](const State& s,const Output& d,double t){
++            State r;r.reference_rate=s.reference_rate+t*d.reference_dot;
++            r.inertia_correction=s.inertia_correction+t*d.parameter_dot;return r;
++        };
++        for(int n=0;n<count;++n) {
++            const auto a=evaluate(state_,last_input_);
++            const auto b=evaluate(offset(state_,a,h/2.),last_input_);
++            const auto c=evaluate(offset(state_,b,h/2.),last_input_);
++            const auto d=evaluate(offset(state_,c,h),last_input_);
++            state_.reference_rate+=h/6.*(a.reference_dot+2.*b.reference_dot+2.*c.reference_dot+d.reference_dot);
++            state_.inertia_correction+=h/6.*(a.parameter_dot+2.*b.parameter_dot+2.*c.parameter_dot+d.parameter_dot);
++            if(!state_.reference_rate.allFinite()||!state_.inertia_correction.allFinite())
++                throw std::runtime_error("Nonfinite attitude-reference integrated state");
++            const double norm=state_.inertia_correction.norm();
++            if(norm>config_.outer_radius) {
++                state_.inertia_correction*=config_.outer_radius/norm;
++                discrete_projection_active_=true;
++            }
++        }
++        has_input_=false; // exactly one advance per sampled command
++    }
++private:
++    Config config_;State state_;Input last_input_;
++    Eigen::Matrix3d nominal_=Eigen::Matrix3d::Identity();
++    std::array<Eigen::Matrix3d,6> basis_{};
++    bool enabled_=false,initialized_=false,has_input_=false,discrete_projection_active_=false;
++};
++} // namespace _attitude_reference_
+diff --git a/src/acsl_flight/params/control_algorithms/qrbp/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json b/src/acsl_flight/params/control_algorithms/qrbp/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
+index e3a1e55..e3f3db8 100644
+--- a/src/acsl_flight/params/control_algorithms/qrbp/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
++++ b/src/acsl_flight/params/control_algorithms/qrbp/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
+@@ -249,5 +249,26 @@
+         [2500, 0]
+       ]
+     }
++  },
++  "rotational_design": "legacy",
++  "ATTITUDE_REFERENCE_INERTIA": {
++    "reference_attitude_gain": 9.0,
++    "attitude_torque_gain": 0.24671421,
++    "reference_damping": [
++      6.3,
++      5.4,
++      0.9900000000000001
++    ],
++    "rate_damping": [
++      4.1809427999999995,
++      2.8498248,
++      0.11513329800000001
++    ],
++    "adaptation_rate": 1.0,
++    "inner_radius": 0.2,
++    "outer_radius": 0.3,
++    "leakage": 0.0,
++    "deadzone_start": 0.0,
++    "deadzone_end": 0.0
+   }
+ }
+diff --git a/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json b/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
+index 24b4d84..d0105bb 100644
+--- a/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
++++ b/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
+@@ -241,5 +241,26 @@
+ 
+     "projection_x_max_Theta_rotational": 0.0225,
+     "projection_epsilon_Theta_rotational": 0.04
++  },
++  "rotational_design": "legacy",
++  "ATTITUDE_REFERENCE_INERTIA": {
++    "reference_attitude_gain": 10.0,
++    "attitude_torque_gain": 0.1061757,
++    "reference_damping": [
++      35.0,
++      30.0,
++      5.5
++    ],
++    "rate_damping": [
++      0.6098274,
++      0.5756751,
++      0.065828934
++    ],
++    "adaptation_rate": 1.0,
++    "inner_radius": 0.2,
++    "outer_radius": 0.3,
++    "leakage": 0.0,
++    "deadzone_start": 0.0,
++    "deadzone_end": 0.0
+   }
+-}
+\ No newline at end of file
++}
+diff --git a/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_2L/gains_MRAC_GEOMETRIC_2L.json b/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_2L/gains_MRAC_GEOMETRIC_2L.json
+index 57c344d..842a58a 100644
+--- a/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_2L/gains_MRAC_GEOMETRIC_2L.json
++++ b/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_2L/gains_MRAC_GEOMETRIC_2L.json
+@@ -271,5 +271,26 @@
+ 
+     "projection_x_max_Theta_rotational": 0.0225,
+     "projection_epsilon_Theta_rotational": 0.04
++  },
++  "rotational_design": "legacy",
++  "ATTITUDE_REFERENCE_INERTIA": {
++    "reference_attitude_gain": 62.0,
++    "attitude_torque_gain": 0.39657618,
++    "reference_damping": [
++      35.0,
++      30.0,
++      30.0
++    ],
++    "rate_damping": [
++      0.6098274,
++      0.5756751,
++      0.9555813
++    ],
++    "adaptation_rate": 1.0,
++    "inner_radius": 0.2,
++    "outer_radius": 0.3,
++    "leakage": 0.0,
++    "deadzone_start": 0.0,
++    "deadzone_end": 0.0
+   }
+-}
+\ No newline at end of file
++}
+diff --git a/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_NA_EBCI/gains_MRAC_GEOMETRIC_NA_EBCI.json b/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_NA_EBCI/gains_MRAC_GEOMETRIC_NA_EBCI.json
+index 88a6882..750999c 100644
+--- a/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_NA_EBCI/gains_MRAC_GEOMETRIC_NA_EBCI.json
++++ b/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_NA_EBCI/gains_MRAC_GEOMETRIC_NA_EBCI.json
+@@ -250,5 +250,26 @@
+     "xi_bar_d_rot":     10.0,
+     "lambda_bar_rot":   1.0,
+     "delta_ebci_rot":   1e-5
++  },
++  "rotational_design": "legacy",
++  "ATTITUDE_REFERENCE_INERTIA": {
++    "reference_attitude_gain": 62.0,
++    "attitude_torque_gain": 0.39657618,
++    "reference_damping": [
++      35.0,
++      30.0,
++      30.0
++    ],
++    "rate_damping": [
++      0.6098274,
++      0.5756751,
++      0.9555813
++    ],
++    "adaptation_rate": 1.0,
++    "inner_radius": 0.2,
++    "outer_radius": 0.3,
++    "leakage": 0.0,
++    "deadzone_start": 0.0,
++    "deadzone_end": 0.0
+   }
+-}
+\ No newline at end of file
++}
+diff --git a/src/acsl_flight/params/control_algorithms/x8/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json b/src/acsl_flight/params/control_algorithms/x8/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
+index 7211423..ac287b9 100644
+--- a/src/acsl_flight/params/control_algorithms/x8/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
++++ b/src/acsl_flight/params/control_algorithms/x8/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
+@@ -218,5 +218,26 @@
+     "projection_epsilon_r_rotational":        0.04,
+     "projection_x_max_Theta_rotational":      0.0225,
+     "projection_epsilon_Theta_rotational":    0.04
++  },
++  "rotational_design": "legacy",
++  "ATTITUDE_REFERENCE_INERTIA": {
++    "reference_attitude_gain": 31.0,
++    "attitude_torque_gain": 0.43093968,
++    "reference_damping": [
++      28.0,
++      24.0,
++      24.0
++    ],
++    "rate_damping": [
++      1.4301441,
++      1.2511152,
++      1.2598938
++    ],
++    "adaptation_rate": 1.0,
++    "inner_radius": 0.2,
++    "outer_radius": 0.3,
++    "leakage": 0.0,
++    "deadzone_start": 0.0,
++    "deadzone_end": 0.0
+   }
+ }
+diff --git a/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp b/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp
+index f3010c9..e4a36cc 100644
+--- a/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp
++++ b/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp
+@@ -153,6 +153,8 @@ void mrac_geometric::read_params(const std::string& jsonFile) {
+   cip.projection_x_max_Theta_rotational = j["ROBUSTIFICATION"]["projection_x_max_Theta_rotational"];
+   cip.projection_epsilon_Theta_rotational = j["ROBUSTIFICATION"]["projection_epsilon_Theta_rotational"];
+ 
++  attitude_reference.configureFromJson(j, inertia_matrix_q);
++
+ }
+ 
+ // Implementing virtual functions from controller_base
+@@ -326,11 +328,18 @@ void mrac_geometric::model([[maybe_unused]] const rk4_array<double, NSI> &y, rk4
+   assignElementsToDxdt(cim.Theta_hat_tran_dot, dy, index);
+   assignElementsToDxdt(cim.Theta1_hat_tran_dot, dy, index);
+ 
++  const int old_rotational_start = index;
+   assignElementsToDxdt(cim.e_omega_ref, dy, index);
+   assignElementsToDxdt(cim.omega_ref_dot, dy, index);
+   assignElementsToDxdt(cim.K_hat_x_rot_dot, dy, index);
+   assignElementsToDxdt(cim.K_hat_r_rot_dot, dy, index);
+   assignElementsToDxdt(cim.Theta_hat_rot_dot, dy, index);
++  if (attitude_reference.enabled()) {
++    // New rotational states have their own RK4; do not integrate old reference,
++    // integral or adaptive states in parallel with the selected new design.
++    for (int i=old_rotational_start; i<index; ++i) dy[i]=0.;
++  }
++
+ 
+ }
+ 
+@@ -576,6 +585,33 @@ void mrac_geometric::compute_u1_R_d()
+ // Compute the rotational control
+ void mrac_geometric::compute_rotational_control()
+ {
++  if (attitude_reference.enabled()) {
++    _attitude_reference_::Input in;
++    in.Q=cim.R_d.transpose()*cim.Rji;in.weights=cip.Ka_att;
++    in.omega=cim.omega;in.desired_rate=cim.omega_d;
++    in.desired_rate_dot=cim.alpha_d;
++    in.nominal_aero_moment=cim.aero_dyn.inner_loop_dynamic_inv;
++    const auto out=attitude_reference.command(in);
++    cim.attitude_reference_active=true;
++    csm.omega_ref=attitude_reference.state().reference_rate;
++    csm.e_omega_ref_I.setZero();
++    cim.Xi_e=out.gradient;cim.omega_e=out.rate_error;
++    cim.e_omega_ref=out.reference_error;cim.omega_ref_dot=out.reference_dot;
++    cim.omega_cmd=out.reference_dot+cip.Kp_omega_ref*csm.omega_ref;
++    cim.tau_rot_baseline=out.baseline;cim.tau_rot_adaptive=out.adaptive;
++    cim.tau_rot=out.torque;
++    cim.inertia_correction=attitude_reference.state().inertia_correction;
++    cim.inertia_projection_active=out.projection_active;
++    cim.dead_zone_value_rotational=out.gate;
++    cim.K_hat_x_rot_dot.setZero();cim.K_hat_r_rot_dot.setZero();cim.Theta_hat_rot_dot.setZero();
++    cim.inner_loop_regressor.setZero();cim.augmented_inner_loop_regressor.setZero();
++    cim.proj_op_activated_K_hat_x_rotational=false;
++    cim.proj_op_activated_K_hat_r_rotational=false;
++    cim.proj_op_activated_Theta_hat_rotational=false;
++    cim.u.template segment<3>(1)=cim.tau_rot;
++    return;
++  }
++
+ 
+   // Body-coordinate gradient of U=tr[G(I-R_d^T R)] (YAW-13).
+   // No factor 1/2: preserve the existing single-axis error/gain normalization.
+@@ -747,6 +783,11 @@ void mrac_geometric::run(const double time_step_rk4_) {
+   // 7. Do the integration
+   rk4.do_step(boost::bind(&mrac_geometric::model, this, bph::_1, bph::_2, bph::_3),
+               y, cim.t, time_step_rk4_);
++  if (attitude_reference.enabled()) {
++    attitude_reference.advance(time_step_rk4_);
++    cim.inertia_discrete_projection_active=attitude_reference.discrete_projection_active();
++  }
++
+ 
+   // Capture the time after the execution of the controller
+   cim.alg_end_time = std::chrono::high_resolution_clock::now();
+diff --git a/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_logger.cpp b/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_logger.cpp
+index 95a0b4e..c413568 100644
+--- a/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_logger.cpp
++++ b/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_logger.cpp
+@@ -165,6 +165,15 @@ void mrac_geometric_logger::logInitHeaders() {
+         << "proj_op_activated_K_hat_x_rotational [-], "
+         << "proj_op_activated_K_hat_r_rotational [-], "
+         << "proj_op_activated_Theta_hat_rotational [-], "
++        << "attitude_reference_inertia_v1 active [-], "
++        << "relative inertia parameter 0 [-], "
++        << "relative inertia parameter 1 [-], "
++        << "relative inertia parameter 2 [-], "
++        << "relative inertia parameter 3 [-], "
++        << "relative inertia parameter 4 [-], "
++        << "relative inertia parameter 5 [-], "
++        << "inertia continuous projection [-], "
++        << "inertia discrete projection [-], "
+         << "proj_op_activated_Theta1_hat_translational [-], "
+         << "Coefficient of Lift Upper wing [-], "
+         << "Coefficient of Lift Lower wing [-], "
+@@ -416,6 +425,15 @@ void mrac_geometric_logger::logLogData() {
+         << CIM->proj_op_activated_K_hat_x_rotational << ", "
+         << CIM->proj_op_activated_K_hat_r_rotational << ", "
+         << CIM->proj_op_activated_Theta_hat_rotational << ", "
++        << CIM->attitude_reference_active << ", "
++        << CIM->inertia_correction(0) << ", "
++        << CIM->inertia_correction(1) << ", "
++        << CIM->inertia_correction(2) << ", "
++        << CIM->inertia_correction(3) << ", "
++        << CIM->inertia_correction(4) << ", "
++        << CIM->inertia_correction(5) << ", "
++        << CIM->inertia_projection_active << ", "
++        << CIM->inertia_discrete_projection_active << ", "
+         << CIM->proj_op_activated_Theta1_hat_translational << ", "
+         << CIM->aero_coeff.Cl_up << ", "
+         << CIM->aero_coeff.Cl_lw << ", "
+diff --git a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp
+index 0ea02ea..5b3aeb3 100644
+--- a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp
++++ b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp
+@@ -164,6 +164,8 @@ void mrac_geometric::read_params(const std::string& jsonFile) {
+   cip.projection_x_max_Theta_rotational = j["ROBUSTIFICATION"]["projection_x_max_Theta_rotational"];
+   cip.projection_epsilon_Theta_rotational = j["ROBUSTIFICATION"]["projection_epsilon_Theta_rotational"];
+ 
++  attitude_reference.configureFromJson(j, inertia_matrix_q);
++
+ }
+ 
+ // Implementing virtual functions from controller_base
+@@ -321,11 +323,18 @@ void mrac_geometric::model([[maybe_unused]] const rk4_array<double, NSI> &y, rk4
+   assignElementsToDxdt(cim.K_hat_r_tran_dot, dy, index);
+   assignElementsToDxdt(cim.Theta_hat_tran_dot, dy, index);
+ 
++  const int old_rotational_start = index;
+   assignElementsToDxdt(cim.e_omega_ref, dy, index);
+   assignElementsToDxdt(cim.omega_ref_dot, dy, index);
+   assignElementsToDxdt(cim.K_hat_x_rot_dot, dy, index);
+   assignElementsToDxdt(cim.K_hat_r_rot_dot, dy, index);
+   assignElementsToDxdt(cim.Theta_hat_rot_dot, dy, index);
++  if (attitude_reference.enabled()) {
++    // New rotational states have their own RK4; do not integrate old reference,
++    // integral or adaptive states in parallel with the selected new design.
++    for (int i=old_rotational_start; i<index; ++i) dy[i]=0.;
++  }
++
+ 
+ }
+ 
+@@ -551,6 +560,33 @@ void mrac_geometric::compute_u1_R_d()
+ // Compute the rotational control
+ void mrac_geometric::compute_rotational_control()
+ {
++  if (attitude_reference.enabled()) {
++    _attitude_reference_::Input in;
++    in.Q=cim.R_d.transpose()*cim.Rji;in.weights=cip.Ka_att;
++    in.omega=cim.omega;in.desired_rate=cim.omega_d;
++    in.desired_rate_dot=cim.alpha_d;
++    in.nominal_aero_moment=Vector3d::Zero();
++    const auto out=attitude_reference.command(in);
++    cim.attitude_reference_active=true;
++    csm.omega_ref=attitude_reference.state().reference_rate;
++    csm.e_omega_ref_I.setZero();
++    cim.Xi_e=out.gradient;cim.omega_e=out.rate_error;
++    cim.e_omega_ref=out.reference_error;cim.omega_ref_dot=out.reference_dot;
++    cim.omega_cmd=out.reference_dot+cip.Kp_omega_ref*csm.omega_ref;
++    cim.tau_rot_baseline=out.baseline;cim.tau_rot_adaptive=out.adaptive;
++    cim.tau_rot=out.torque;
++    cim.inertia_correction=attitude_reference.state().inertia_correction;
++    cim.inertia_projection_active=out.projection_active;
++    cim.dead_zone_value_rotational=out.gate;
++    cim.K_hat_x_rot_dot.setZero();cim.K_hat_r_rot_dot.setZero();cim.Theta_hat_rot_dot.setZero();
++    cim.inner_loop_regressor.setZero();cim.augmented_inner_loop_regressor.setZero();
++    cim.proj_op_activated_K_hat_x_rotational=false;
++    cim.proj_op_activated_K_hat_r_rotational=false;
++    cim.proj_op_activated_Theta_hat_rotational=false;
++    cim.u.template segment<3>(1)=cim.tau_rot;
++    return;
++  }
++
+ 
+   // Body-coordinate gradient of U=tr[G(I-R_d^T R)] (YAW-13).
+   // No factor 1/2: preserve the existing single-axis error/gain normalization.
+@@ -709,6 +745,11 @@ void mrac_geometric::run(const double time_step_rk4_) {
+   // 7. Do the integration
+   rk4.do_step(boost::bind(&mrac_geometric::model, this, bph::_1, bph::_2, bph::_3),
+               y, cim.t, time_step_rk4_);
++  if (attitude_reference.enabled()) {
++    attitude_reference.advance(time_step_rk4_);
++    cim.inertia_discrete_projection_active=attitude_reference.discrete_projection_active();
++  }
++
+ 
+   // Capture the time after the execution of the controller
+   cim.alg_end_time = std::chrono::high_resolution_clock::now();
+diff --git a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD_logger.cpp b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD_logger.cpp
+index 818608d..940fdf8 100644
+--- a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD_logger.cpp
++++ b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD_logger.cpp
+@@ -177,6 +177,15 @@ void mrac_geometric_logger::logInitHeaders() {
+         << "proj_op_activated_K_hat_x_rotational [-], "
+         << "proj_op_activated_K_hat_r_rotational [-], "
+         << "proj_op_activated_Theta_hat_rotational [-], "
++        << "attitude_reference_inertia_v1 active [-], "
++        << "relative inertia parameter 0 [-], "
++        << "relative inertia parameter 1 [-], "
++        << "relative inertia parameter 2 [-], "
++        << "relative inertia parameter 3 [-], "
++        << "relative inertia parameter 4 [-], "
++        << "relative inertia parameter 5 [-], "
++        << "inertia continuous projection [-], "
++        << "inertia discrete projection [-], "
+         ;     
+ 
+         // Use the helper function to create the header for the matrix data
+@@ -406,6 +415,15 @@ void mrac_geometric_logger::logLogData() {
+         << CIM->proj_op_activated_K_hat_x_rotational << ", "
+         << CIM->proj_op_activated_K_hat_r_rotational << ", "
+         << CIM->proj_op_activated_Theta_hat_rotational << ", "
++        << CIM->attitude_reference_active << ", "
++        << CIM->inertia_correction(0) << ", "
++        << CIM->inertia_correction(1) << ", "
++        << CIM->inertia_correction(2) << ", "
++        << CIM->inertia_correction(3) << ", "
++        << CIM->inertia_correction(4) << ", "
++        << CIM->inertia_correction(5) << ", "
++        << CIM->inertia_projection_active << ", "
++        << CIM->inertia_discrete_projection_active << ", "
+         ;
+ 
+         // User helper functions to output the matrix data
+diff --git a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp
+index ab25d80..798802a 100644
+--- a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp
++++ b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp
+@@ -172,6 +172,8 @@ void mrac_geometric_2l::read_params(const std::string& jsonFile) {
+   cip.projection_x_max_Theta_rotational = j["ROBUSTIFICATION"]["projection_x_max_Theta_rotational"];
+   cip.projection_epsilon_Theta_rotational = j["ROBUSTIFICATION"]["projection_epsilon_Theta_rotational"];
+ 
++  attitude_reference.configureFromJson(j, inertia_matrix_q);
++
+ }
+ 
+ // Implementing virtual functions from controller_base
+@@ -349,11 +351,18 @@ void mrac_geometric_2l::model([[maybe_unused]] const rk4_array<double, NSI> &y,
+   assignElementsToDxdt(cim.K_hat_r_tran_dot, dy, index);
+   assignElementsToDxdt(cim.Theta_hat_tran_dot, dy, index);
+ 
++  const int old_rotational_start = index;
+   assignElementsToDxdt(cim.e_omega_ref, dy, index);
+   assignElementsToDxdt(cim.omega_ref_dot, dy, index);
+   assignElementsToDxdt(cim.K_hat_x_rot_dot, dy, index);
+   assignElementsToDxdt(cim.K_hat_r_rot_dot, dy, index);
+   assignElementsToDxdt(cim.Theta_hat_rot_dot, dy, index);
++  if (attitude_reference.enabled()) {
++    // New rotational states have their own RK4; do not integrate old reference,
++    // integral or adaptive states in parallel with the selected new design.
++    for (int i=old_rotational_start; i<index; ++i) dy[i]=0.;
++  }
++
+ 
+   // Two-layer MRAC states
+   assignElementsToDxdt(cim.e_aux_tran_dot, dy, index);
+@@ -621,6 +630,33 @@ void mrac_geometric_2l::compute_u1_R_d()
+ // Compute the rotational control
+ void mrac_geometric_2l::compute_rotational_control()
+ {
++  if (attitude_reference.enabled()) {
++    _attitude_reference_::Input in;
++    in.Q=cim.R_d.transpose()*cim.Rji;in.weights=cip.Ka_att;
++    in.omega=cim.omega;in.desired_rate=cim.omega_d;
++    in.desired_rate_dot=cim.alpha_d;
++    in.nominal_aero_moment=Vector3d::Zero();
++    const auto out=attitude_reference.command(in);
++    cim.attitude_reference_active=true;
++    csm.omega_ref=attitude_reference.state().reference_rate;
++    csm.e_omega_ref_I.setZero();
++    cim.Xi_e=out.gradient;cim.omega_e=out.rate_error;
++    cim.e_omega_ref=out.reference_error;cim.omega_ref_dot=out.reference_dot;
++    cim.omega_cmd=out.reference_dot+cip.Kp_omega_ref*csm.omega_ref;
++    cim.tau_rot_baseline=out.baseline;cim.tau_rot_adaptive=out.adaptive;
++    cim.tau_rot=out.torque;
++    cim.inertia_correction=attitude_reference.state().inertia_correction;
++    cim.inertia_projection_active=out.projection_active;
++    cim.dead_zone_value_rotational=out.gate;
++    cim.K_hat_x_rot_dot.setZero();cim.K_hat_r_rot_dot.setZero();cim.Theta_hat_rot_dot.setZero();
++    cim.inner_loop_regressor.setZero();cim.augmented_inner_loop_regressor.setZero();
++    cim.proj_op_activated_K_hat_x_rotational=false;
++    cim.proj_op_activated_K_hat_r_rotational=false;
++    cim.proj_op_activated_Theta_hat_rotational=false;
++    cim.u.template segment<3>(1)=cim.tau_rot;
++    return;
++  }
++
+ 
+   // Body-coordinate gradient of U=tr[G(I-R_d^T R)] (YAW-13).
+   // No factor 1/2: preserve the existing single-axis error/gain normalization.
+@@ -779,6 +815,11 @@ void mrac_geometric_2l::run(const double time_step_rk4_) {
+   // 7. Do the integration
+   rk4.do_step(boost::bind(&mrac_geometric_2l::model, this, bph::_1, bph::_2, bph::_3),
+               y, cim.t, time_step_rk4_);
++  if (attitude_reference.enabled()) {
++    attitude_reference.advance(time_step_rk4_);
++    cim.inertia_discrete_projection_active=attitude_reference.discrete_projection_active();
++  }
++
+ 
+   // Capture the time after the execution of the controller
+   cim.alg_end_time = std::chrono::high_resolution_clock::now();
+diff --git a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD_logger.cpp b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD_logger.cpp
+index 782be11..a5aaecb 100644
+--- a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD_logger.cpp
++++ b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD_logger.cpp
+@@ -177,6 +177,15 @@ void mrac_geometric_2l_logger::logInitHeaders() {
+         << "proj_op_activated_K_hat_x_rotational [-], "
+         << "proj_op_activated_K_hat_r_rotational [-], "
+         << "proj_op_activated_Theta_hat_rotational [-], "
++        << "attitude_reference_inertia_v1 active [-], "
++        << "relative inertia parameter 0 [-], "
++        << "relative inertia parameter 1 [-], "
++        << "relative inertia parameter 2 [-], "
++        << "relative inertia parameter 3 [-], "
++        << "relative inertia parameter 4 [-], "
++        << "relative inertia parameter 5 [-], "
++        << "inertia continuous projection [-], "
++        << "inertia discrete projection [-], "
+         // Two-layer MRAC scalar columns
+         << "e_aux x [m], "
+         << "e_aux y [m], "
+@@ -424,6 +433,15 @@ void mrac_geometric_2l_logger::logLogData() {
+         << CIM->proj_op_activated_K_hat_x_rotational << ", "
+         << CIM->proj_op_activated_K_hat_r_rotational << ", "
+         << CIM->proj_op_activated_Theta_hat_rotational << ", "
++        << CIM->attitude_reference_active << ", "
++        << CIM->inertia_correction(0) << ", "
++        << CIM->inertia_correction(1) << ", "
++        << CIM->inertia_correction(2) << ", "
++        << CIM->inertia_correction(3) << ", "
++        << CIM->inertia_correction(4) << ", "
++        << CIM->inertia_correction(5) << ", "
++        << CIM->inertia_projection_active << ", "
++        << CIM->inertia_discrete_projection_active << ", "
+         // Two-layer MRAC scalar columns
+         << CSM->e_aux_tran(0) << ", "
+         << CSM->e_aux_tran(1) << ", "
+diff --git a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp
+index f7e1821..cc8aa60 100644
+--- a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp
++++ b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp
+@@ -173,6 +173,8 @@ void mrac_geometric_na_ebci::read_params(const std::string& jsonFile) {
+   cip.lambda_bar_rot    = j["EBCI"]["lambda_bar_rot"];
+   cip.delta_ebci_rot    = j["EBCI"]["delta_ebci_rot"];
+ 
++  attitude_reference.configureFromJson(j, inertia_matrix_q);
++
+ }
+ 
+ // Implementing virtual functions from controller_base
+@@ -330,11 +332,18 @@ void mrac_geometric_na_ebci::model([[maybe_unused]] const rk4_array<double, NSI>
+   assignElementsToDxdt(cim.K_hat_r_tran_dot, dy, index);
+   assignElementsToDxdt(cim.Theta_hat_tran_dot, dy, index);
+ 
++  const int old_rotational_start = index;
+   assignElementsToDxdt(cim.e_omega_ref, dy, index);
+   assignElementsToDxdt(cim.omega_ref_dot, dy, index);
+   assignElementsToDxdt(cim.K_hat_x_rot_dot, dy, index);
+   assignElementsToDxdt(cim.K_hat_r_rot_dot, dy, index);
+   assignElementsToDxdt(cim.Theta_hat_rot_dot, dy, index);
++  if (attitude_reference.enabled()) {
++    // New rotational states have their own RK4; do not integrate old reference,
++    // integral or adaptive states in parallel with the selected new design.
++    for (int i=old_rotational_start; i<index; ++i) dy[i]=0.;
++  }
++
+ 
+ }
+ 
+@@ -574,6 +583,34 @@ void mrac_geometric_na_ebci::compute_u1_R_d()
+ // Compute the rotational control
+ void mrac_geometric_na_ebci::compute_rotational_control()
+ {
++  if (attitude_reference.enabled()) {
++    _attitude_reference_::Input in;
++    in.Q=cim.R_d.transpose()*cim.Rji;in.weights=cip.Ka_att;
++    in.omega=cim.omega;in.desired_rate=cim.omega_d;
++    in.desired_rate_dot=cim.alpha_d;
++    in.nominal_aero_moment=Vector3d::Zero();
++    const auto out=attitude_reference.command(in);
++    cim.attitude_reference_active=true;
++    csm.omega_ref=attitude_reference.state().reference_rate;
++    csm.e_omega_ref_I.setZero();
++    cim.Xi_e=out.gradient;cim.omega_e=out.rate_error;
++    cim.e_omega_ref=out.reference_error;cim.omega_ref_dot=out.reference_dot;
++    cim.omega_cmd=out.reference_dot+cip.Kp_omega_ref*csm.omega_ref;
++    cim.tau_rot_baseline=out.baseline;cim.tau_rot_adaptive=out.adaptive;
++    cim.tau_rot=out.torque;
++    cim.inertia_correction=attitude_reference.state().inertia_correction;
++    cim.inertia_projection_active=out.projection_active;
++    cim.dead_zone_value_rotational=out.gate;
++    cim.K_hat_x_rot_dot.setZero();cim.K_hat_r_rot_dot.setZero();cim.Theta_hat_rot_dot.setZero();
++    cim.inner_loop_regressor.setZero();cim.augmented_inner_loop_regressor.setZero();
++    cim.proj_op_activated_K_hat_x_rotational=false;
++    cim.proj_op_activated_K_hat_r_rotational=false;
++    cim.proj_op_activated_Theta_hat_rotational=false;
++    cim.tau_ebci_rot.setZero(); // New proof does not include the legacy EBCI term.
++    cim.u.template segment<3>(1)=cim.tau_rot;
++    return;
++  }
++
+ 
+   // Body-coordinate gradient of U=tr[G(I-R_d^T R)] (YAW-13).
+   // No factor 1/2: preserve the existing single-axis error/gain normalization.
+@@ -745,6 +782,11 @@ void mrac_geometric_na_ebci::run(const double time_step_rk4_) {
+   // 7. Do the integration
+   rk4.do_step(boost::bind(&mrac_geometric_na_ebci::model, this, bph::_1, bph::_2, bph::_3),
+               y, cim.t, time_step_rk4_);
++  if (attitude_reference.enabled()) {
++    attitude_reference.advance(time_step_rk4_);
++    cim.inertia_discrete_projection_active=attitude_reference.discrete_projection_active();
++  }
++
+ 
+   // Capture the time after the execution of the controller
+   cim.alg_end_time = std::chrono::high_resolution_clock::now();
+diff --git a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD_logger.cpp b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD_logger.cpp
+index 2ad03f0..2a96eba 100644
+--- a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD_logger.cpp
++++ b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD_logger.cpp
+@@ -177,6 +177,15 @@ void mrac_geometric_na_ebci_logger::logInitHeaders() {
+         << "proj_op_activated_K_hat_x_rotational [-], "
+         << "proj_op_activated_K_hat_r_rotational [-], "
+         << "proj_op_activated_Theta_hat_rotational [-], "
++        << "attitude_reference_inertia_v1 active [-], "
++        << "relative inertia parameter 0 [-], "
++        << "relative inertia parameter 1 [-], "
++        << "relative inertia parameter 2 [-], "
++        << "relative inertia parameter 3 [-], "
++        << "relative inertia parameter 4 [-], "
++        << "relative inertia parameter 5 [-], "
++        << "inertia continuous projection [-], "
++        << "inertia discrete projection [-], "
+         ;     
+ 
+         // Use the helper function to create the header for the matrix data
+@@ -406,6 +415,15 @@ void mrac_geometric_na_ebci_logger::logLogData() {
+         << CIM->proj_op_activated_K_hat_x_rotational << ", "
+         << CIM->proj_op_activated_K_hat_r_rotational << ", "
+         << CIM->proj_op_activated_Theta_hat_rotational << ", "
++        << CIM->attitude_reference_active << ", "
++        << CIM->inertia_correction(0) << ", "
++        << CIM->inertia_correction(1) << ", "
++        << CIM->inertia_correction(2) << ", "
++        << CIM->inertia_correction(3) << ", "
++        << CIM->inertia_correction(4) << ", "
++        << CIM->inertia_correction(5) << ", "
++        << CIM->inertia_projection_active << ", "
++        << CIM->inertia_discrete_projection_active << ", "
+         ;
+ 
+         // User helper functions to output the matrix data
+diff --git a/src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp b/src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp
+index 9a0404e..a9b3df8 100644
+--- a/src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp
++++ b/src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp
+@@ -153,6 +153,8 @@ void mrac_geometric::read_params(const std::string& jsonFile) {
+   cip.projection_x_max_Theta_rotational = j["ROBUSTIFICATION"]["projection_x_max_Theta_rotational"];
+   cip.projection_epsilon_Theta_rotational = j["ROBUSTIFICATION"]["projection_epsilon_Theta_rotational"];
+ 
++  attitude_reference.configureFromJson(j, inertia_matrix_q);
++
+ }
+ 
+ // Implementing virtual functions from controller_base
+@@ -310,11 +312,18 @@ void mrac_geometric::model([[maybe_unused]] const rk4_array<double, NSI> &y, rk4
+   assignElementsToDxdt(cim.K_hat_r_tran_dot, dy, index);
+   assignElementsToDxdt(cim.Theta_hat_tran_dot, dy, index);
+ 
++  const int old_rotational_start = index;
+   assignElementsToDxdt(cim.e_omega_ref, dy, index);
+   assignElementsToDxdt(cim.omega_ref_dot, dy, index);
+   assignElementsToDxdt(cim.K_hat_x_rot_dot, dy, index);
+   assignElementsToDxdt(cim.K_hat_r_rot_dot, dy, index);
+   assignElementsToDxdt(cim.Theta_hat_rot_dot, dy, index);
++  if (attitude_reference.enabled()) {
++    // New rotational states have their own RK4; do not integrate old reference,
++    // integral or adaptive states in parallel with the selected new design.
++    for (int i=old_rotational_start; i<index; ++i) dy[i]=0.;
++  }
++
+ 
+ }
+ 
+@@ -540,6 +549,33 @@ void mrac_geometric::compute_u1_R_d()
+ // Compute the rotational control
+ void mrac_geometric::compute_rotational_control()
+ {
++  if (attitude_reference.enabled()) {
++    _attitude_reference_::Input in;
++    in.Q=cim.R_d.transpose()*cim.Rji;in.weights=cip.Ka_att;
++    in.omega=cim.omega;in.desired_rate=cim.omega_d;
++    in.desired_rate_dot=cim.alpha_d;
++    in.nominal_aero_moment=Vector3d::Zero();
++    const auto out=attitude_reference.command(in);
++    cim.attitude_reference_active=true;
++    csm.omega_ref=attitude_reference.state().reference_rate;
++    csm.e_omega_ref_I.setZero();
++    cim.Xi_e=out.gradient;cim.omega_e=out.rate_error;
++    cim.e_omega_ref=out.reference_error;cim.omega_ref_dot=out.reference_dot;
++    cim.omega_cmd=out.reference_dot+cip.Kp_omega_ref*csm.omega_ref;
++    cim.tau_rot_baseline=out.baseline;cim.tau_rot_adaptive=out.adaptive;
++    cim.tau_rot=out.torque;
++    cim.inertia_correction=attitude_reference.state().inertia_correction;
++    cim.inertia_projection_active=out.projection_active;
++    cim.dead_zone_value_rotational=out.gate;
++    cim.K_hat_x_rot_dot.setZero();cim.K_hat_r_rot_dot.setZero();cim.Theta_hat_rot_dot.setZero();
++    cim.inner_loop_regressor.setZero();cim.augmented_inner_loop_regressor.setZero();
++    cim.proj_op_activated_K_hat_x_rotational=false;
++    cim.proj_op_activated_K_hat_r_rotational=false;
++    cim.proj_op_activated_Theta_hat_rotational=false;
++    cim.u.template segment<3>(1)=cim.tau_rot;
++    return;
++  }
++
+ 
+   // Body-coordinate gradient of U=tr[G(I-R_d^T R)] (YAW-13).
+   // No factor 1/2: preserve the existing single-axis error/gain normalization.
+@@ -702,6 +738,11 @@ void mrac_geometric::run(const double time_step_rk4_) {
+   // 7. Do the integration
+   rk4.do_step(boost::bind(&mrac_geometric::model, this, bph::_1, bph::_2, bph::_3),
+               y, cim.t, time_step_rk4_);
++  if (attitude_reference.enabled()) {
++    attitude_reference.advance(time_step_rk4_);
++    cim.inertia_discrete_projection_active=attitude_reference.discrete_projection_active();
++  }
++
+ 
+   // Capture the time after the execution of the controller
+   cim.alg_end_time = std::chrono::high_resolution_clock::now();
+diff --git a/src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8_logger.cpp b/src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8_logger.cpp
+index 0e4d320..a894713 100644
+--- a/src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8_logger.cpp
++++ b/src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8_logger.cpp
+@@ -174,6 +174,15 @@ void mrac_geometric_logger::logInitHeaders() {
+         << "proj_op_activated_K_hat_x_rotational [-], "
+         << "proj_op_activated_K_hat_r_rotational [-], "
+         << "proj_op_activated_Theta_hat_rotational [-], "
++        << "attitude_reference_inertia_v1 active [-], "
++        << "relative inertia parameter 0 [-], "
++        << "relative inertia parameter 1 [-], "
++        << "relative inertia parameter 2 [-], "
++        << "relative inertia parameter 3 [-], "
++        << "relative inertia parameter 4 [-], "
++        << "relative inertia parameter 5 [-], "
++        << "inertia continuous projection [-], "
++        << "inertia discrete projection [-], "
+         ;     
+ 
+         // Use the helper function to create the header for the matrix data
+@@ -411,6 +420,15 @@ void mrac_geometric_logger::logLogData() {
+         << CIM->proj_op_activated_K_hat_x_rotational << ", "
+         << CIM->proj_op_activated_K_hat_r_rotational << ", "
+         << CIM->proj_op_activated_Theta_hat_rotational << ", "
++        << CIM->attitude_reference_active << ", "
++        << CIM->inertia_correction(0) << ", "
++        << CIM->inertia_correction(1) << ", "
++        << CIM->inertia_correction(2) << ", "
++        << CIM->inertia_correction(3) << ", "
++        << CIM->inertia_correction(4) << ", "
++        << CIM->inertia_correction(5) << ", "
++        << CIM->inertia_projection_active << ", "
++        << CIM->inertia_discrete_projection_active << ", "
+         ;
+ 
+         // User helper functions to output the matrix data
+diff --git a/src/acsl_flight/test/run_attitude_reference_simulation.py b/src/acsl_flight/test/run_attitude_reference_simulation.py
+new file mode 100644
+index 0000000..e23c492
+--- /dev/null
++++ b/src/acsl_flight/test/run_attitude_reference_simulation.py
+@@ -0,0 +1,17 @@
++#!/usr/bin/env python3
++"""Build and run nine rotational-only scenarios; emit CSV to stdout."""
++import argparse
++import os
++from pathlib import Path
++import subprocess
++import tempfile
++p=argparse.ArgumentParser(description=__doc__)
++p.add_argument('--sanitize',action='store_true')
++a=p.parse_args();pkg=Path(__file__).resolve().parents[1]
++with tempfile.TemporaryDirectory(prefix='attitude-reference-sim-') as td:
++ binary=Path(td)/'simulation'
++ args=['g++','-std=c++17','-O1' if a.sanitize else '-O2','-g0']
++ if a.sanitize:args+=['-fsanitize=address,undefined','-fno-omit-frame-pointer']
++ args+=['-I'+str(pkg/'include/utils/eigen'),'-I'+str(pkg/'include/utils/flightstack_helpers'),str(pkg/'test/simulate_attitude_reference.cpp'),'-o',str(binary)]
++ subprocess.run(args,check=True)
++ subprocess.run([str(binary)],check=True,env=os.environ.copy())
+diff --git a/src/acsl_flight/test/run_yaw_controller_tests.py b/src/acsl_flight/test/run_yaw_controller_tests.py
+index 6dd09a0..f7ae14a 100644
+--- a/src/acsl_flight/test/run_yaw_controller_tests.py
++++ b/src/acsl_flight/test/run_yaw_controller_tests.py
+@@ -43,6 +43,10 @@ with tempfile.TemporaryDirectory(prefix='acsl-yaw-controllers-') as td:
+     subprocess.run(flags + ['-I'+str(inc/'utils/eigen'), '-I'+str(inc/'utils/adaptive_laws'),
+                             str(pkg/'test/test_signed_adaptive_update.cpp'), '-o', str(adaptive)], check=True)
+     subprocess.run([str(adaptive)], check=True)
++    reference = tmp/'reference_tests'
++    subprocess.run(flags + ['-I'+str(inc/'utils/eigen'), '-I'+str(inc/'utils/flightstack_helpers'),
++                            str(pkg/'test/test_attitude_reference_mrac.cpp'), '-o', str(reference)], check=True)
++    subprocess.run([str(reference)], check=True)
+     if a.core_only:
+         raise SystemExit(0)
+     # Only the logging base is substituted; actual controller/logger declarations remain.
+@@ -87,6 +91,9 @@ void {logger_name}::logLogData() {{}}
+         preamble += '#define GEOMETRIC '+str(int('bodyRateFeedforward(' in src.read_text()))+'\n'
+         preamble += '#define QRBP '+str(int(platform=='_qrbp_'))+'\n'
+         preamble += '#define NA_EBCI '+str(int('na_ebci' in class_name))+'\n'
++        gain_path = re.search(r'read_params\("\./(.*?)"\)',src.read_text()).group(1)
++        preamble += f'#define CONTROLLER_GAIN_PATH "{gain_path}"\n'
++        preamble += '#define TWO_LAYER '+str(int('GEOMETRIC_2L' in str(rel)))+'\n'
+         preamble += f'#define CONTROLLER_LABEL "{rel}"\n'
+         preamble += f'#include "{pkg}/test/test_controller_yaw.cpp"\n'
+         unit = tmp/'test_unit.cpp'; unit.write_text(preamble)
+diff --git a/src/acsl_flight/test/simulate_attitude_reference.cpp b/src/acsl_flight/test/simulate_attitude_reference.cpp
+new file mode 100644
+index 0000000..4546872
+--- /dev/null
++++ b/src/acsl_flight/test/simulate_attitude_reference.cpp
+@@ -0,0 +1,72 @@
++// SPDX-License-Identifier: BSD-3-Clause
++// Rotational-only validation: no outer loop, airframe allocation, ROS or PX4.
++#include "attitude_reference_mrac.hpp"
++#include <Eigen/Geometry>
++#include <iostream>
++#include <iomanip>
++#include <vector>
++#include <algorithm>
++using namespace Eigen;
++using namespace _attitude_reference_;
++using FullState=Matrix<double,16,1>;
++static Matrix3d rotation(double r,double p,double y){return (AngleAxisd(y,Vector3d::UnitZ())*AngleAxisd(p,Vector3d::UnitY())*AngleAxisd(r,Vector3d::UnitX())).toRotationMatrix();}
++struct Case {const char* name;Matrix3d initial;Vector3d rate;bool moving=false,saturated=false,sampled=false,half_turn=false;};
++int main(){try{
++ Matrix3d J;J<<.00677586,.00000121,.00000914,.00000121,.00639639,.00000215,.00000914,.00000215,.01061757;
++ Config cfg;cfg.reference_attitude_gain=10.;cfg.attitude_torque_gain=.1061757;
++ cfg.reference_damping<<35.,30.,5.5;cfg.rate_damping<<.6098274,.5756751,.065828934;
++ cfg.adaptation_rate=1.;cfg.inner_radius=.2;cfg.outer_radius=.3;
++ Controller ctl;ctl.configure(cfg,J);Vec6 truth;truth<<.04,-.03,.02,.035,-.04,.015;
++ const Matrix3d actual=ctl.estimatedInertia(truth),inverse=actual.inverse();
++ const Matrix3d exact_pi=(Vector3d(-1.,-1.,1.)).asDiagonal();
++ std::vector<Case> cases={{"yaw_90",rotation(0,0,M_PI/2),Vector3d::Zero()},
++  {"yaw_minus_170",rotation(0,0,-170.*M_PI/180.),Vector3d::Zero()},
++  {"yaw_179",rotation(0,0,179.*M_PI/180.),Vector3d::Zero()},
++  {"yaw_181",rotation(0,0,181.*M_PI/180.),Vector3d::Zero()},
++  {"coupled_with_rate",rotation(.5,-.4,2.5),Vector3d(.3,-.2,.4)},
++  {"moving_reference",rotation(.4,-.3,1.5),Vector3d(.1,-.2,.3),true},
++  {"sampled_2ms",rotation(.5,-.4,2.5),Vector3d(.3,-.2,.4),false,false,true},
++  {"torque_box_stress",rotation(.5,-.4,2.5),Vector3d(.3,-.2,.4),false,true,false},
++  {"exact_yaw_180",exact_pi,Vector3d::Zero(),false,false,false,true}};
++ std::cout<<"case,final_attitude_error_rad,final_rate_error,parameter_norm,peak_requested_torque_Nm,max_energy_step,saturated_steps\n"<<std::setprecision(10);
++ for(const auto& test:cases){
++  ctl.configure(cfg,J);FullState x=FullState::Zero();x.head<4>()=Quaterniond(test.initial).coeffs();x.segment<3>(4)=test.rate;x.segment<3>(7)=test.rate;
++  double peak=0.,max_increase=0.;int saturation_count=0;const double dt=.002;const int steps=15000;
++  const auto input=[&](const FullState& s,double t){Input in;const Matrix3d R=Quaterniond(Vector4d(s.head<4>())).normalized().toRotationMatrix();
++   const Matrix3d Rd=test.moving?rotation(.15,-.2,.4*t):Matrix3d::Identity();
++   in.Q=Rd.transpose()*R;in.weights<<2.,2.4,3.5;in.omega=s.segment<3>(4);
++   if(test.moving){in.desired_rate=R.transpose()*Vector3d(0,0,.4);in.desired_rate_dot=-in.omega.cross(in.desired_rate);}return in;};
++  const auto state=[](const FullState& s){State r;r.reference_rate=s.segment<3>(7);r.inertia_correction=s.tail<6>();return r;};
++  const auto energy=[&](const FullState& s,double t){const Input in=input(s,t);const State st=state(s);
++   return cfg.attitude_torque_gain*(in.weights.asDiagonal()*(Matrix3d::Identity()-in.Q)).trace()+
++    .5*cfg.attitude_torque_gain/cfg.reference_attitude_gain*(st.reference_rate-in.desired_rate).squaredNorm()+
++    .5*(in.omega-st.reference_rate).dot(actual*(in.omega-st.reference_rate))+
++    .5/cfg.adaptation_rate*(st.inertia_correction-truth).squaredNorm();};
++  const auto rhs=[&](const FullState& s,double t,const Vector3d* held){
++   const auto in=input(s,t);const auto out=ctl.evaluate(state(s),in);FullState v=FullState::Zero();
++   Vector3d tau=held?*held:out.torque;if(test.saturated)tau=tau.cwiseMax(-.08).cwiseMin(.08);
++   const Quaterniond q=Quaterniond(Vector4d(s.head<4>())).normalized();
++   v.head<4>()=.5*(q*Quaterniond(0.,in.omega.x(),in.omega.y(),in.omega.z())).coeffs();
++   v.segment<3>(4)=inverse*(tau-in.omega.cross(actual*in.omega));
++   if(!held){v.segment<3>(7)=out.reference_dot;v.tail<6>()=out.parameter_dot;}return v;};
++  if(test.sampled){ctl.reset(test.rate);}
++  double prior=energy(x,0.);
++  for(int n=0;n<steps;++n){const double t=n*dt;Vector3d held;const Vector3d* held_ptr=nullptr;
++   const auto in=input(x,t);const auto out=test.sampled?ctl.command(in):ctl.evaluate(state(x),in);
++   peak=std::max(peak,out.torque.cwiseAbs().maxCoeff());if(test.saturated&&(out.torque.array().abs()>.08).any())++saturation_count;
++   if(test.sampled){held=out.torque;held_ptr=&held;}
++   const FullState a=rhs(x,t,held_ptr),b=rhs(x+.5*dt*a,t+.5*dt,held_ptr),c=rhs(x+.5*dt*b,t+.5*dt,held_ptr),d=rhs(x+dt*c,t+dt,held_ptr);
++   x+=dt/6.*(a+2.*b+2.*c+d);x.head<4>().normalize();
++   if(test.sampled){ctl.advance(dt);x.segment<3>(7)=ctl.state().reference_rate;x.tail<6>()=ctl.state().inertia_correction;}
++   if(!x.allFinite())throw std::runtime_error("nonfinite rotational simulation");
++   const double V=energy(x,t+dt);max_increase=std::max(max_increase,V-prior);prior=V;
++   if(x.tail<6>().norm()>cfg.outer_radius+1.e-5)throw std::runtime_error("inertia parameter bound exceeded");
++  }
++  const Input last=input(x,steps*dt);const double angle=std::acos(std::clamp((last.Q.trace()-1.)/2.,-1.,1.));
++  const double rate=(last.omega-last.desired_rate).norm();
++  std::cout<<test.name<<","<<angle<<","<<rate<<","<<x.tail<6>().norm()<<","<<peak<<","<<max_increase<<","<<saturation_count<<"\n";
++  if(test.half_turn){if(std::abs(angle-M_PI)>1.e-12)throw std::runtime_error("expected YAW-06 equilibrium not retained");}
++  else if(!test.saturated && (angle>.01||rate>.01))throw std::runtime_error("unsaturated rotational convergence check failed");
++  if(!test.saturated&&!test.sampled&&max_increase>1.e-7)throw std::runtime_error("continuous joint energy increase");
++ }
++}catch(const std::exception&e){std::cerr<<"FAIL: "<<e.what()<<"\n";return 1;}}
+diff --git a/src/acsl_flight/test/test_attitude_reference_mrac.cpp b/src/acsl_flight/test/test_attitude_reference_mrac.cpp
+new file mode 100644
+index 0000000..73012df
+--- /dev/null
++++ b/src/acsl_flight/test/test_attitude_reference_mrac.cpp
+@@ -0,0 +1,88 @@
++// SPDX-License-Identifier: BSD-3-Clause
++#include "attitude_reference_mrac.hpp"
++#include <Eigen/Geometry>
++#include <Eigen/Eigenvalues>
++#include <iostream>
++#include <random>
++#include <stdexcept>
++using namespace Eigen;
++using namespace _attitude_reference_;
++static unsigned checks=0;
++static void check(bool ok,const char* msg){++checks;if(!ok)throw std::runtime_error(msg);}
++static Matrix3d rotation(double r,double p,double y) {
++ return (AngleAxisd(y,Vector3d::UnitZ())*AngleAxisd(p,Vector3d::UnitY())*AngleAxisd(r,Vector3d::UnitX())).toRotationMatrix();
++}
++static Config configuration() {
++ Config c;c.reference_attitude_gain=10.;c.attitude_torque_gain=.1;
++ c.reference_damping<<35.,30.,5.5;c.rate_damping<<.6,.6,.066;
++ c.adaptation_rate=1.;c.inner_radius=.2;c.outer_radius=.3;return c;
++}
++int main(){try{
++ Controller ctl;const Config cfg=configuration();
++ Matrix3d J;J<<.00677586,.00000121,.00000914,.00000121,.00639639,.00000215,.00000914,.00000215,.01061757;
++ ctl.configure(cfg,J);
++ std::mt19937 rng(6051);std::uniform_real_distribution<double>d(-1.,1.);
++ const auto random3=[&](){return Vector3d(d(rng),d(rng),d(rng));};
++ for(int n=0;n<1000;++n){
++  State s;s.reference_rate=random3();s.inertia_correction=Vec6::NullaryExpr([&](){return d(rng);});s.inertia_correction*=.29/s.inertia_correction.norm();
++  Vec6 ideal=Vec6::NullaryExpr([&](){return d(rng);});ideal*=.15/ideal.norm();
++  Input in;in.Q=rotation(3.*d(rng),2.*d(rng),3.*d(rng));in.weights<<2.,2.4,3.5;
++  in.omega=random3();in.desired_rate=random3();in.desired_rate_dot=random3();in.nominal_aero_moment=.01*random3();
++  const Matrix3d actual=ctl.estimatedInertia(ideal),estimate=ctl.estimatedInertia(s.inertia_correction);
++  const auto out=ctl.evaluate(s,in);
++  check(SelfAdjointEigenSolver<Matrix3d>(estimate).eigenvalues().minCoeff()>0.,"projected relative inertia remains SPD");
++  const Vector3d physical=estimate*out.reference_dot+in.omega.cross(estimate*in.omega)-
++       cfg.attitude_torque_gain*out.gradient-cfg.rate_damping.cwiseProduct(out.rate_error)-in.nominal_aero_moment;
++  check((physical-out.torque).norm()<1.e-12,"six-parameter regressor represents full symmetric inertia torque");
++  const Vector3d wdot=actual.ldlt().solve(out.torque+in.nominal_aero_moment-in.omega.cross(actual*in.omega));
++  const Vector3d edot=wdot-out.reference_dot,zdot=out.reference_dot-in.desired_rate_dot;
++  const double Vdot=cfg.attitude_torque_gain*out.gradient.dot(in.omega-in.desired_rate)+
++      cfg.attitude_torque_gain/cfg.reference_attitude_gain*out.reference_error.dot(zdot)+
++      out.rate_error.dot(actual*edot)+(s.inertia_correction-ideal).dot(out.parameter_dot)/cfg.adaptation_rate;
++  const double diss=-cfg.attitude_torque_gain/cfg.reference_attitude_gain*
++      out.reference_error.dot(cfg.reference_damping.cwiseProduct(out.reference_error))-
++      out.rate_error.dot(cfg.rate_damping.cwiseProduct(out.rate_error));
++  check(Vdot<=diss+1.e-10,"joint Lyapunov inequality includes attitude coupling and adaptive cancellation");
++  const double h=1.e-6;const Vector3d eta=in.omega-in.desired_rate;
++  const Matrix3d step=AngleAxisd(h*eta.norm(),eta.normalized()).toRotationMatrix();
++  const auto U=[&](const Matrix3d& Q){return (in.weights.asDiagonal()*(Matrix3d::Identity()-Q)).trace();};
++  check(std::abs((U(in.Q*step)-U(in.Q*step.transpose()))/(2*h)-out.gradient.dot(eta))<1.e-8,"independent potential derivative for reference proof");
++  const Vector3d a=out.regressor*(s.inertia_correction-ideal);
++  check((actual*edot+cfg.attitude_torque_gain*out.gradient+cfg.rate_damping.cwiseProduct(out.rate_error)-a).norm()<1.e-12,"matched physical rate-error equation");
++ }
++ // A pure-axis spin still produces off-diagonal-inertia terms missing in the old regressor.
++ State s;Input in;in.weights<<2.,2.4,3.5;in.omega<<2.,0.,0.;s.reference_rate=in.omega;in.desired_rate=in.omega; // zero reference acceleration isolates gyro terms
++ Vec6 off=Vec6::Zero();off(4)=.1;s.inertia_correction=off;
++ const auto spin=ctl.evaluate(s,in);
++ check((spin.regressor*off).norm()>1.e-6,"off-diagonal square-rate terms retained");
++ // Warm start, state advancement and recovery from nonzero initial rate.
++ in.Q=rotation(.2,-.3,1.);auto out=ctl.command(in);
++ check(out.rate_error.isZero(),"first sample warm-starts reference at measured rate");
++ const State initial=ctl.state();ctl.advance(.01);
++ check((ctl.state().reference_rate-initial.reference_rate).norm()>1.e-4,"reference state advances with attitude error");
++ check(ctl.state().inertia_correction.norm()<=cfg.outer_radius+1.e-14,"discrete parameter bound");
++ bool caught=false;try{ctl.advance(.01);}catch(const std::invalid_argument&){caught=true;}
++ check(caught,"double integration without a new sample rejected");
++ // Projection at the outer boundary cannot move outward.
++ s.inertia_correction.setZero();s.inertia_correction(0)=cfg.outer_radius;
++ for(int n=0;n<100;++n){in.omega=random3();in.desired_rate_dot=random3();out=ctl.evaluate(s,in);
++  check(s.inertia_correction.dot(out.parameter_dot)<=1.e-12,"outer boundary radial invariance");}
++ // Deliberately aggressive adaptation checks the discrete bound under sampling.
++ Config fast=cfg;fast.adaptation_rate=10000.;ctl.configure(fast,J);in=Input{};in.weights<<2.,2.4,3.5;
++ in.Q=rotation(.4,-.3,1.8);ctl.command(in);ctl.advance(.02);
++ for(int n=0;n<30;++n){in.omega=random3();ctl.command(in);ctl.advance(.02);
++  check(ctl.state().inertia_correction.norm()<=fast.outer_radius+1.e-13,"sampled high-gain parameter projection");}
++ for(int defect=0;defect<6;++defect){Config bad=cfg;
++  if(defect==0)bad.outer_radius=1.;if(defect==1)bad.inner_radius=.4;
++  if(defect==2)bad.adaptation_rate=-1.;if(defect==3)bad.rate_damping(0)=0.;
++  if(defect==4)bad.deadzone_start=bad.deadzone_end=.1;if(defect==5)bad.leakage=-1.;
++  caught=false;try{ctl.configure(bad,J);}catch(const std::invalid_argument&){caught=true;}
++  check(caught,"invalid configuration rejected");}
++ ctl.configure(cfg,J);Input invalid;invalid.Q(0,0)=2.;
++ caught=false;try{ctl.command(invalid);}catch(const std::invalid_argument&){caught=true;}
++ check(caught,"nonorthogonal attitude input rejected");
++ invalid.Q=Matrix3d::Identity();invalid.Q(0,0)=-1.;
++ caught=false;try{ctl.command(invalid);}catch(const std::invalid_argument&){caught=true;}
++ check(caught,"improper rotation input rejected");
++ std::cout<<"PASS attitude-reference identities and state handling: "<<checks<<" checks\n";
++}catch(const std::exception&e){std::cerr<<"FAIL: "<<e.what()<<"\n";return 1;}}
+diff --git a/src/acsl_flight/test/test_controller_yaw.cpp b/src/acsl_flight/test/test_controller_yaw.cpp
+index 7c9b4d1..b762404 100644
+--- a/src/acsl_flight/test/test_controller_yaw.cpp
++++ b/src/acsl_flight/test/test_controller_yaw.cpp
+@@ -174,6 +174,87 @@ int main() {
+     require(ideal.squaredNorm()<1. && X.squaredNorm()>1.,"projection diagnostic uses admissible ideal");
+     const double weighted=((X-ideal).transpose()*(proj.projected_matrix-X)*Lambda).trace();
+     require(weighted>1.,"documented projection metric gap reproduced");
++    // Select the new design with the actual controller's explicit seed config.
++    std::ifstream gain_file(CONTROLLER_GAIN_PATH);
++    nlohmann::json experimental;gain_file>>experimental;
++    experimental["rotational_design"]="attitude_reference_inertia_v1";
++    c.attitude_reference.configureFromJson(experimental,test_inertia);
++#if NA_EBCI
++    c.cip.use_ebci=true; // New design must not accidentally inherit old EBCI torque.
++#endif
++    c.cim.Rji=rpy(.2,-.3,1.2);c.cim.R_d.setIdentity();
++    c.cim.omega<<.3,-.4,.5;c.cim.omega_d.setZero();c.cim.alpha_d.setZero();
++#if QRBP
++    c.cim.aero_dyn.inner_loop_dynamic_inv<<.01,-.02,.03;
++#endif
++    c.compute_rotational_control();
++    require(c.cim.attitude_reference_active,"actual source selects new rotational design");
++    require(c.cim.omega_e.isZero(),"actual source warm-starts at measured rate");
++    require(c.cim.e_omega_ref.norm()>.1,"warm start does not erase physical initial rate");
++    for(int n=0;n<100;++n) {
++        c.cim.Rji=rpy(.4*d(rng),.4*d(rng),2.*d(rng));
++        c.cim.omega<<d(rng),d(rng),d(rng);
++        c.cim.omega_d<<.2*d(rng),.2*d(rng),.2*d(rng);
++        c.cim.alpha_d<<.3*d(rng),.3*d(rng),.3*d(rng);
++        c.csm.K_hat_x_rot.setConstant(.5);c.csm.K_hat_r_rot.setConstant(.6);
++        c.csm.Theta_hat_rot.setConstant(.7);c.csm.e_omega_ref_I.setConstant(20.);
++        c.compute_rotational_control();
++        const auto& cfg=c.attitude_reference.config();
++        const Eigen::Vector3d expected_ref=c.cim.alpha_d-cfg.reference_damping.cwiseProduct(c.cim.e_omega_ref)-cfg.reference_attitude_gain*c.cim.Xi_e;
++        require((c.cim.omega_ref_dot-expected_ref).norm()<1.e-12,"actual attitude-aware reference equation");
++        const Eigen::Matrix3d Jhat=c.attitude_reference.estimatedInertia(c.cim.inertia_correction);
++        Eigen::Vector3d expected=Jhat*c.cim.omega_ref_dot+c.cim.omega.cross(Jhat*c.cim.omega)-cfg.attitude_torque_gain*c.cim.Xi_e-cfg.rate_damping.cwiseProduct(c.cim.omega_e);
++#if QRBP
++        expected-=c.cim.aero_dyn.inner_loop_dynamic_inv;
++#endif
++        require((c.cim.tau_rot-expected).norm()<1.e-12,"actual new torque uses physical inertia matching");
++        require(c.csm.e_omega_ref_I.isZero(),"old reference integral excluded from new law");
++        require((c.cim.u.template segment<3>(1)-expected).norm()<1.e-12,"actual new torque reaches allocator input");
++        require(c.cim.K_hat_x_rot_dot.isZero() && c.cim.K_hat_r_rot_dot.isZero() && c.cim.Theta_hat_rot_dot.isZero(),"old rotational adaptation disabled in new mode");
++#if NA_EBCI
++        require(c.cim.tau_ebci_rot.isZero(),"old EBCI torque excluded from new proof");
++#endif
++        c.attitude_reference.advance(.002);
++        require(c.attitude_reference.state().inertia_correction.norm()<=cfg.outer_radius+1.e-13,"actual new state advances inside inertia bound");
++    }
++    // The old RK state layout is preserved; only its old rotational derivatives
++    // are frozen. In particular, the 2L translational states remain active.
++    c.cim.internal_state_mu_x_filter.setZero();c.cim.internal_state_mu_y_filter.setZero();c.cim.internal_state_mu_z_filter.setZero();
++    c.cim.internal_state_omega_x_d_filter.setZero();c.cim.internal_state_omega_y_d_filter.setZero();c.cim.internal_state_omega_z_d_filter.setZero();
++    c.cim.e_tran_pos.setOnes();c.cim.e_tran_pos_ref.setZero();c.cim.x_tran_ref_dot.setZero();
++    c.cim.K_hat_x_tran_dot.setZero();c.cim.K_hat_r_tran_dot.setZero();c.cim.Theta_hat_tran_dot.setZero();
++#if QRBP
++    c.cim.Theta1_hat_tran_dot.setZero();
++#endif
++#if TWO_LAYER
++    c.cim.e_aux_tran_dot.setOnes();c.cim.K_hat_g_tran_dot.setOnes();
++#endif
++    c.model(c.y,c.dy,0.);
++    int start=12+c.csm.e_tran_pos_I.size()+c.csm.e_tran_pos_ref_I.size()+c.csm.x_tran_ref.size()+c.csm.K_hat_x_tran.size()+c.csm.K_hat_r_tran.size()+c.csm.Theta_hat_tran.size();
++#if QRBP
++    start+=c.csm.Theta1_hat_tran.size();
++#endif
++    const int end=start+6+c.csm.K_hat_x_rot.size()+c.csm.K_hat_r_rot.size()+c.csm.Theta_hat_rot.size();
++    for(int i=start;i<end;++i)require(c.dy[i]==0.,"legacy rotational RK slots frozen");
++    require(c.dy[12]==1.,"translational integration preserved");
++#if TWO_LAYER
++    require(c.dy[end]==1. && c.dy[NSI-1]==1.,"2L states after old rotational slots preserved");
++#endif
++
++    // Exercise actual update/run, including integration and old RK unpacking.
++    Controller running(&params,"test-new-reference-run");
++    running.attitude_reference.configureFromJson(experimental,test_inertia);
++    const Eigen::Quaterniond launch(rpy(.2,-.3,.7));
++    running.update(0.,0.,0.,0.,0.,0.,0.,launch.w(),launch.x(),launch.y(),launch.z(),.2,-.3,.7,0.,0.,0.);
++    running.run(.002);
++    const Eigen::Vector3d first_reference=running.attitude_reference.state().reference_rate;
++    require(first_reference.norm()>1.e-6,"actual run advances new attitude reference");
++    require(running.cim.tau_rot.allFinite(),"actual run produces finite new torque");
++    running.update(.002,0.,0.,0.,0.,0.,0.,launch.w(),launch.x(),launch.y(),launch.z(),.2,-.3,.7,0.,0.,0.);
++    running.run(.002);
++    require((running.csm.omega_ref-first_reference).norm()<1.e-12,"new state survives old RK state unpacking");
++    require((running.attitude_reference.state().reference_rate-first_reference).norm()>1.e-6,"actual second run advances exactly once");
++
+ #else
+     require(c.cim.eta_rot_d.isZero(),"defined first-call zero-force fallback");
+     // Exercise actual update(), not an independently reimplemented assignment.

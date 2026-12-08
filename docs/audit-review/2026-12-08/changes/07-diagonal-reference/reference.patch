@@ -1,0 +1,1071 @@
+diff --git a/docs/Control-Correction-TODO.md b/docs/Control-Correction-TODO.md
+index 846c306..df19541 100644
+--- a/docs/Control-Correction-TODO.md
++++ b/docs/Control-Correction-TODO.md
+@@ -19,10 +19,22 @@ separately. A passed unit test is not a completed flight-validation task.
+ - [x] **YAW-05c direct MRAC implementation:** replace the physical-inertia
+   experiment with independent Kx, Kr and Theta controller-gain adaptation in
+   all five geometric controllers. Derive full-SPD-J matching, protect attitude
+-  feedback, use an attitude-aware scalar reference and compatible gain projection.
++  feedback, use an attitude-aware diagonal reference and compatible gain projection.
+   See `Direct-Geometric-MRAC.md` for the joint proof and its conditions. All five
+   delivered geometric gain files select the direct mode; global build selection
+   is unchanged. This is a source correction, not a flight-validation closure.
++- [x] **YAW-05c diagonal reference / offline consistency:** support three positive
++  reference rates, correct Kx0=-D J0, and check the declared entrywise inertia
++  envelope, uniform SPD/damping margins and inertia-induced projection bounds.
++  The percentage remains unset in flight files; preflight and initialization
++  reject unset/inconsistent values. Tests use separate temporary declarations.
++- [ ] **YAW-05c before flight:** set a justified entrywise percentage and absolute
++  tolerances for the actual configuration; run `check_direct_mrac_preflight.py`.
++  Verify additional matched-moment bounds against the remaining Theta budget.
++- [ ] **YAW-05c saturation regression:** QUADM D=diag(35,30,5.5) loses tracking in
++  the +/-0.08 N m torque-box stress test (about 139 degrees error after 30 s).
++  Tune feasible commands/gains and address saturation before target flight.
++  An inertia/reference certificate does not close this item.
+ - [ ] **YAW-05c robustness and target validation:** justify the ideal controller-
+   gain envelope, tune gains and assess aerodynamic/filter residuals, sampling,
+   applied torque and saturation. Complete the outer-loop coupling analysis and
+diff --git a/docs/Diagonal-Reference-Preflight.md b/docs/Diagonal-Reference-Preflight.md
+new file mode 100644
+index 0000000..473129f
+--- /dev/null
++++ b/docs/Diagonal-Reference-Preflight.md
+@@ -0,0 +1,182 @@
++# Diagonal direct-MRAC reference and preflight consistency
++
++Scope: local `andrealaffly/ACSL-flightstack-winged` revision, December 8, 2026.
++No GitHub push. This extends direct geometric MRAC without introducing an online
++inertia estimate. Kx, Kr and Theta remain independently adapted controller gains.
++
++## Parameters to set before flight
++
++All five geometric gain files retain `rotational_design: "direct_mrac_v1"`.
++Their `DIRECT_MRAC` block now contains, for example:
++
++```json
++{
++  "reference_decay": [35.0, 30.0, 5.5],
++  "inertia_uncertainty": {
++    "entrywise_percent": null,
++    "absolute_tolerance_kg_m2": [
++      [0.0, 0.0, 0.0],
++      [0.0, 0.0, 0.0],
++      [0.0, 0.0, 0.0]
++    ]
++  }
++}
++```
++
++This is a fragment, not a complete replacement gain file. The rates are the
++positive diagonal of `-A_ref`, in 1/s. The uncertainty percentage is deliberately
++unset at the user's request. Fill it with a justified percentage before flight;
++for example, the numeric value 10 means ten percent, not a fraction of 0.10.
++Ten percent is used only in temporary test configurations and is **not** a
++declared uncertainty bound for any aircraft.
++
++The declaration means, entry by entry,
++
++$$
++|J_{ij}-J_{0,ij}|\le W_{ij},\qquad
++W_{ij}=\frac{p}{100}|J_{0,ij}|+T_{ij}.
++$$
++
++Here p is `entrywise_percent`, T is `absolute_tolerance_kg_m2`, and J0 is the
++nominal inertia in the compiled platform header. Percentages are relative to
++nominal entry magnitudes, including negative products of inertia. T must be a
++finite, symmetric, nonnegative 3-by-3 matrix. Its units are kg m^2. Zero T is an
++explicit zero-additional-allowance assumption. For a nominally zero entry, zero
++T declares that entry exactly zero; set a positive absolute tolerance if it may
++vary. Bounds apply to the complete symmetric inertia matrix, not just its diagonal.
++
++The nominal matrix and uncertainty declaration must correspond to the same
++vehicle, payload, center of mass and body axes. Hardware configuration changes
++require updating the declaration/platform constants, rerunning the checker and
++rebuilding the target. The program cannot verify the empirical truth of a bound.
++
++## Check used offline and during controller initialization
++
++For the symmetric nonnegative envelope W,
++
++$$
++\|J-J_0\|_2\le\|W\|_2=\varepsilon.
++$$
++
++The check uses the spectral norm, not the largest entry or an elementwise
++percentage of only the diagonal. It verifies finite positive diagonal reference
++rates, nominal SPD inertia and valid adaptive/projection settings, then requires
++
++$$
++m_J=\lambda_{\min}(J_0)-\varepsilon>0,
++\qquad
++m_D=\lambda_{\min}\!\left(\frac{J_0D+DJ_0}{2}\right)
++           -\varepsilon\max_i d_i>0.
++$$
++
++Small scale-dependent floating-point margins are also required: 64 machine
++epsilons times `||J0||_F`, and that quantity times `max(di)`, respectively.
++The resulting guarantee is `J >= m_J I` and `(JD+DJ)/2 >= m_D I` for the
++declared set. This spectral-ball certificate is conservative: rejection does
++not prove an actual vehicle unstable. It means this implemented sufficient
++certificate has not established the requested guarantee. Bounds or gains are
++never reduced automatically to force a pass.
++
++The same check calculates conservative Frobenius bounds on the inertia-induced
++ideal controller-gain offsets:
++
++$$
++\|\Delta K_x^*\|_F\le\|D\|_F\varepsilon,\qquad
++\|\Delta K_r^*\|_F\le\sqrt3\varepsilon,\qquad
++\|\Delta\Theta^*_{\rm gyro}\|_F\le\sqrt3\|L\|_F\varepsilon.
++$$
++
++L is the linear map from an orthonormal six-component symmetric-inertia basis
++to the scaled gyroscopic coefficient matrix. Its Frobenius norm upper-bounds
++its induced norm. Feature scales are included. Each bound must fit its configured
++inner projection radius. The report gives the remaining Theta budget after this
++gyro bound. Additional matched torque coefficients require a separately justified
++bound within that budget; the checker does not infer an aerodynamic uncertainty
++bound from an inertia percentage.
++
++Missing/null percentage, malformed tolerances, nonfinite/negative values,
++nonpositive reference rates, failed matrix margins and insufficient projection
++radii cause failure. A zero percentage is accepted only as an explicit declared
++zero relative uncertainty; any absolute tolerances still apply. Old scalar
++`reference_decay` JSON values remain readable as three equal rates, but they do
++not bypass the mandatory uncertainty declaration.
++
++## Mathematical changes
++
++The torque architecture and adaptive gradient/projection laws remain direct
++MRAC. With `D=diag(di)`,
++
++$$
++r=Dv+\dot v-cg,\qquad \dot\omega_r=-D\omega_r+r,
++\qquad K_x^{*\mathrm T}=-JD,\qquad K_r^{*\mathrm T}=J.
++$$
++
++The code initializes `Kx0=-D J0`, because torque uses `Kx^T omega`. Reversing
++this order is incorrect for noncommuting J0,D. No online constraint enforces
++`Kx=-D Kr`; both matrices evolve independently and can be nonsymmetric.
++
++The existing joint Lyapunov candidate now yields
++
++$$
++\dot V\le-\frac{k_R}{c}z^{\rm T}Dz
++           -e^{\rm T}\frac{JD+DJ}{2}e
++\le-\frac{k_R}{c}\min_i d_i\|z\|^2-m_D\|e\|^2.
++$$
++
++The same conditional attitude sublevel conclusion follows under the assumptions
++in `Direct-Geometric-MRAC.md`. The scalar case is recovered when all rates are
++equal. Positivity of D and J alone is insufficient: for
++`J=[[1,.9,0],[.9,1,0],[0,0,1]]` and `D=diag(1,10,2)`, J is SPD but
++`(JD+DJ)/2` has a negative eigenvalue. A regression rejects this example.
++
++## Run the check
++
++From the repository root, after setting the selected gain file's uncertainty:
++
++```bash
++python src/acsl_flight/test/check_direct_mrac_preflight.py --platform quadm --gains src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
++```
++
++With no platform/file arguments, all five delivered configurations are checked;
++each must have its bound set for the aggregate result to pass. `--platform quadm`
++alone checks all three QUADM variants. Add `--boost-include /path/containing/boost`
++if Boost headers are not installed system-wide. The program compiles the actual
++production helper and platform constants using C++17, repository Eigen/JSON and
++Boost headers, without ROS or an aircraft connection. It changes no configuration.
++
++The output is JSON with the selected file, compiled nominal inertia, reference
++rates, uncertainty declaration, numeric margins, gain bounds and remaining Theta
++budget. QRBP also reports the compiled `ZEDF9P` choice. Exit status is zero only
++if every selected check passes; unset or inconsistent configurations return
++nonzero. Controller initialization repeats the same production check using its
++own compiled nominal matrix, so a stale standalone report cannot bypass it.
++The current global QUADM/NMPC lockstep build selection is unchanged; this gate
++applies when a direct geometric MRAC controller is instantiated.
++
++## Limits and open preflight work
++
++A pass establishes the stated inertia/reference/projection consistency only.
++It is not aircraft certification or an automatic authorization to fly. The
++continuous proof also assumes admissible additional matched coefficients,
++exact derivative signals, no unmodeled applied-torque discrepancy, and the
++documented gate/leakage settings. Saturation, noisy filters, sampled execution,
++outer-loop coupling, target timing, PX4 behavior and actual flight performance
++still need their separate validation.
++
++The inherited diagonal reference-rate seeds are:
++
++| Geometric implementation | D diagonal (1/s) |
++|---|---|
++| QUADM | 35, 30, 5.5 |
++| QUADM 2L | 35, 30, 30 |
++| QUADM NA_EBCI | 35, 30, 30 |
++| QRBP | 6.3, 5.4, 0.99 |
++| X8 | 28, 24, 24 |
++
++These recover the existing per-axis reference damping values instead of
++collapsing them to their largest entry. They are not newly optimized tunings.
++The QUADM rotational-only torque-box stress run with +/-0.08 N m component limits
++loses tracking (approximately 139 degrees error at 30 s). Unsaturated adaptive
++cases meet the test error thresholds, but that does not close this saturation
++finding. YAW-05 retains this as an explicit deployment blocker. YAW-06's exact
++half-turn equilibrium remains unchanged and open.
+diff --git a/docs/Direct-Geometric-MRAC.md b/docs/Direct-Geometric-MRAC.md
+index 857c15e..fc893af 100644
+--- a/docs/Direct-Geometric-MRAC.md
++++ b/docs/Direct-Geometric-MRAC.md
+@@ -9,11 +9,12 @@ No GitHub push or flight deployment has been performed.
+ `direct_mrac_v1` adapts three independent controller-gain matrices:
+ Kx (3 by 3), Kr (3 by 3), and Theta (10 by 3). It does not estimate,
+ reconstruct, invert, or impose physical constraints on an online inertia matrix.
+-The matrices can become nonsymmetric, and updates do not preserve `Kx = -a Kr`.
++The matrices can become nonsymmetric, and updates do not preserve `Kx = -D Kr`.
+ Ideal matching gains depend on unknown plant constants in the analysis, as in
+ direct MRAC; they are not calculated online.
+ 
+-Constant nominal inertia J0 is used once to initialize nominal controller gains.
++Constant nominal inertia J0 is used during configuration for nominal controller
++gains and offline uncertainty checks.
+ The adaptive states are independent deviations from those gains. Tracking does
+ not imply parameter convergence or physical identification. Tests explicitly
+ verify independent gain evolution. The earlier physical-inertia experiment has
+@@ -55,14 +56,18 @@ actuator effectiveness is not covered by this plant model.
+ The reference rate omega_r and its command r satisfy
+ 
+ $$
+-r=av+\dot v-cg,\qquad \dot\omega_r=-a\omega_r+r,
++r=Dv+\dot v-cg,\qquad \dot\omega_r=-D\omega_r+r,
+ \qquad e=\omega-\omega_r,\qquad z=\omega_r-v,
+-\qquad \dot z=-az-cg,
++\qquad \dot z=-Dz-cg,
+ $$
+ 
+-with positive scalars a,c. The scalar reference matrix `Ar = -a I` is essential
+-to this full unknown-SPD-J energy argument. Arbitrary diagonal reference damping
+-need not commute with J or give the same dissipation inequality.
++where `D = diag(d1,d2,d3)` has positive entries and c is positive. The
++reference matrix is `Ar = -D`. The diagonal rates may differ. For the current
++joint proof, the declared inertia uncertainty must guarantee
++`S(J,D) = (JD + DJ)/2 > 0`. Configuration rejects uncertified choices; merely
++checking `di > 0` is insufficient for unknown non-diagonal J. Scalar `D=aI`
++is retained as a special case. See `Diagonal-Reference-Preflight.md` for the
++entrywise percentage declaration, conservative certificate and required checks.
+ 
+ ## Direct torque and matching
+ 
+@@ -90,7 +95,7 @@ This does not prove that all actual QRBP aerodynamics have that representation.
+ 
+ | Gain | Ideal constant in the proof | Fixed nominal center |
+ |---|---|---|
+-| Kx | `-a J` | `-a J0` |
++| Kx | `-D J` | `-D J0` (thus `Kx0^T = -J0 D`) |
+ | Kr | `J` | `J0` |
+ | Theta | Full gyro and represented matched-moment coefficients | Coefficients of `-omega cross (J0 omega)`; additional rows zero |
+ 
+@@ -98,7 +103,7 @@ Scaled features have correspondingly scaled coefficient rows. With tildes
+ denoting actual minus ideal controller gains, the exact error equation is
+ 
+ $$
+-J\dot e=-aJe-k_Rg+\tilde K_x^{\rm T}\omega
++J\dot e=-JDe-k_Rg+\tilde K_x^{\rm T}\omega
+                  +\tilde K_r^{\rm T}r-\tilde\Theta^{\rm T}\Phi+\delta_\tau.
+ $$
+ 
+@@ -153,10 +158,12 @@ $$
+ The `g^T e`, `g^T z`, and adaptive cross terms cancel:
+ 
+ $$
+-\dot V\le-\frac{k_Ra}{c}\|z\|^2-ae^{\rm T}Je.
++\dot V\le-\frac{k_R}{c}z^{\rm T}Dz-e^{\rm T}\frac{JD+DJ}{2}e.
+ $$
+ 
+-True J occurs only in the proof and mathematical plant, not runtime adaptation.
++The offline check establishes a strictly positive lower bound on `(JD+DJ)/2`
++for the declared uncertainty set. True J occurs only in the proof and mathematical
++plant, not runtime adaptation.
+ Randomized tests check this identity using independently computed physical gyro
+ torque and full SPD inertia, active projection and arbitrary independent gains.
+ 
+@@ -212,15 +219,31 @@ matching defects. The removed physical mode is rejected rather than silently
+ reinterpreted. Runtime mode switching is unsupported. The global build selection
+ is unchanged (QUADM/NMPC, lockstep).
+ 
+-Supplied direct-MRAC gains are **untuned engineering seeds**: largest existing
+-reference damping diagonal for a, smallest attitude gain for c, and smallest
++Supplied direct-MRAC gains are **untuned engineering seeds**: the existing per-axis
++reference damping diagonals for D, smallest attitude gain for c, and smallest
+ nominal diagonal stiffness for k_R. Adaptation rates are `[0.1,0.001,0.01]`,
+ feature scales one, leakage zero, gate disabled. Inner offset radii are
+-`[0.5*a*||J0||_F, 0.5*||J0||_F, 0.1]`; outer radii are 1.5 times these.
++`[0.5*max(di)*||J0||_F, 0.5*||J0||_F, 0.1]`; outer radii are 1.5 times these.
+ QRBP radius seeds use its no-ZED nominal configuration. Verify actual build,
+ nominal centers, ideal-gain envelope, scaling, torque limits, sampling and noise
+ before hardware use. These are not validated tunings for every platform.
+ 
++The delivered uncertainty percentage is deliberately **null** in all five files,
++as requested. It must be filled before direct-MRAC initialization. Absolute
++entrywise tolerances are configurable 3-by-3 nonnegative symmetric matrices;
++zero means no additional absolute allowance. No test percentage is copied into
++flight files. The preflight command and controller configuration use the same
++production check and reject unset/inconsistent declarations. The check also
++compares conservative inertia-induced ideal gain offsets with the inner
++projection radii. Additional matched-moment coefficients still need a bound
++within the reported remaining Theta budget.
++
++The diagonal QUADM example has a known failed torque-clipping stress case:
++with `D=diag(35,30,5.5)` and component limits of 0.08 N m, it loses tracking.
++Unsaturated convergence and a passed inertia certificate do not certify actuator
++feasibility. This is retained as an open YAW-05 deployment/tuning issue, not hidden
++by changing the stress-test acceptance criteria.
++
+ On first valid command, the reference starts at measured omega, with zero gain
+ offsets. Each command is followed by one integration advance. The 51 new states
+ use stage-dependent RK4 with held sampled inputs and substeps at most 2 ms;
+diff --git a/docs/Rotational-MRAC-Section6-Audit.md b/docs/Rotational-MRAC-Section6-Audit.md
+index 0952c23..dbb1858 100644
+--- a/docs/Rotational-MRAC-Section6-Audit.md
++++ b/docs/Rotational-MRAC-Section6-Audit.md
+@@ -12,7 +12,10 @@ Status update (December 8, 2026): this report records the earlier Section 6
+ diagnosis and **legacy-mode** issues. The replacement direct-gain design and
+ its distinct proof are documented in `Direct-Geometric-MRAC.md`. All five
+ delivered geometric gain files now select `direct_mrac_v1`; the global build
+-selection is unchanged. The physical-inertia experiment has been removed.
++selection is unchanged. Their entrywise uncertainty percentages are now unset
++until preflight configuration, and the direct helper supports diagonal reference
++damping with offline consistency checks. See `Diagonal-Reference-Preflight.md`.
++The physical-inertia experiment has been removed.
+ The remaining 37 old-helper callers have also been migrated with 13 additional
+ leakage-sign corrections. References below to unchanged callers and the old
+ construction describe the historical Section 6 revision, not the latest code.
+diff --git a/src/acsl_flight/include/utils/flightstack_helpers/direct_geometric_mrac.hpp b/src/acsl_flight/include/utils/flightstack_helpers/direct_geometric_mrac.hpp
+index df0293a..6f8746e 100644
+--- a/src/acsl_flight/include/utils/flightstack_helpers/direct_geometric_mrac.hpp
++++ b/src/acsl_flight/include/utils/flightstack_helpers/direct_geometric_mrac.hpp
+@@ -2,10 +2,12 @@
+ #pragma once
+ #include "attitude_commands.hpp"
+ #include <Eigen/Cholesky>
++#include <Eigen/Eigenvalues>
+ #include <algorithm>
+ #include <cmath>
+ #include <stdexcept>
+ #include <string>
++#include <limits>
+ 
+ // Direct controller-gain MRAC. No online plant/inertia estimate is formed.
+ // See docs/Direct-Geometric-MRAC.md for matching, projection and proof conditions.
+@@ -13,7 +15,10 @@ namespace _direct_mrac_ {
+ using Vector10=Eigen::Matrix<double,10,1>;
+ using Theta=Eigen::Matrix<double,10,3>;
+ struct Config {
+-    double reference_decay=0.,reference_attitude_gain=0.,attitude_torque_gain=0.;
++    Eigen::Vector3d reference_decay=Eigen::Vector3d::Zero(); // positive diagonal of -A_ref [1/s]
++    double reference_attitude_gain=0.,attitude_torque_gain=0.;
++    // Offline declared absolute spectral-norm bound [kg m^2], never adapted.
++    double inertia_uncertainty_norm_bound=std::numeric_limits<double>::quiet_NaN();
+     Eigen::Vector3d adaptation_rates=Eigen::Vector3d::Zero(); // scalar per block
+     Eigen::Vector3d projection_inner=Eigen::Vector3d::Zero(); // offset Frobenius balls
+     Eigen::Vector3d projection_outer=Eigen::Vector3d::Zero();
+@@ -27,6 +32,25 @@ struct State {
+     Theta delta_theta=Theta::Zero();
+ };
+ struct Gains {Eigen::Matrix3d kx,kr;Theta theta;};
++struct ReferenceCertificate {
++    double inertia_lower_bound=0.,nominal_damping_min=0.,damping_lower_bound=0.;
++    Eigen::Vector3d inertia_gain_offset_bounds=Eigen::Vector3d::Zero();
++    double remaining_theta_budget=0.; // additional matched coefficients still need an offline bound
++};
++// Entrywise guarantee: |J-J0| <= percent/100 * |J0| + absolute_tolerance.
++// For a symmetric nonnegative envelope W, ||J-J0||_2 <= ||W||_2.
++inline double entrywiseInertiaBound(const Eigen::Matrix3d& J0,double percent,
++                                   const Eigen::Matrix3d& absolute_tolerance) {
++    if(!std::isfinite(percent)||percent<0.||!J0.allFinite()||!J0.isApprox(J0.transpose(),1.e-12)||
++       !absolute_tolerance.allFinite()||(absolute_tolerance.array()<0.).any()||
++       !absolute_tolerance.isApprox(absolute_tolerance.transpose(),1.e-12))
++        throw std::invalid_argument("Invalid entrywise inertia percentage or absolute tolerance matrix");
++    const Eigen::Matrix3d envelope=(percent/100.)*J0.cwiseAbs()+absolute_tolerance;
++    if(!envelope.allFinite())throw std::invalid_argument("Nonfinite inertia uncertainty envelope");
++    Eigen::SelfAdjointEigenSolver<Eigen::Matrix3d> solver(envelope);
++    if(solver.info()!=Eigen::Success)throw std::invalid_argument("Inertia uncertainty eigensolver failed");
++    return solver.eigenvalues().cwiseAbs().maxCoeff();
++}
+ struct Input {
+     Eigen::Matrix3d Q=Eigen::Matrix3d::Identity();
+     Eigen::Vector3d weights=Eigen::Vector3d::Ones(),omega=Eigen::Vector3d::Zero();
+@@ -78,13 +102,16 @@ public:
+     const Config& config() const{return config_;}
+     const State& state() const{return state_;}
+     const Gains& nominal_gains() const{return nominal_;}
++    const ReferenceCertificate& certificate() const{return certificate_;}
+     bool discrete_projection_active() const{return discrete_projection_active_;}
+     Gains gains(const State& state) const {
+         return {nominal_.kx+state.delta_kx,nominal_.kr+state.delta_kr,nominal_.theta+state.delta_theta};
+     }
+     void configure(const Config& c,const Eigen::Matrix3d& J0) {
+         const auto positive=[](double v){return std::isfinite(v)&&v>0.;};
+-        if(!positive(c.reference_decay)||!positive(c.reference_attitude_gain)||!positive(c.attitude_torque_gain)||
++        if(!c.reference_decay.allFinite()||(c.reference_decay.array()<=0.).any()||
++           !std::isfinite(c.inertia_uncertainty_norm_bound)||c.inertia_uncertainty_norm_bound<0.||
++           !positive(c.reference_attitude_gain)||!positive(c.attitude_torque_gain)||
+            !c.adaptation_rates.allFinite()||(c.adaptation_rates.array()<=0.).any()||
+            !c.projection_inner.allFinite()||!c.projection_outer.allFinite()||
+            (c.projection_inner.array()<=0.).any()||(c.projection_outer.array()<=c.projection_inner.array()).any()||
+@@ -100,9 +127,41 @@ public:
+         }
+         if(Eigen::LLT<Eigen::Matrix3d>(J0).info()!=Eigen::Success)
+             throw std::invalid_argument("Nominal inertia for gain initialization must be SPD");
++        const Eigen::Matrix3d D=c.reference_decay.asDiagonal();
++        const Eigen::Matrix3d damping=(J0*D+D*J0)/2.;
++        if(!damping.allFinite())throw std::invalid_argument("Nonfinite nominal reference damping");
++        Eigen::SelfAdjointEigenSolver<Eigen::Matrix3d> jsolver(J0),dsolver(damping);
++        if(jsolver.info()!=Eigen::Success||dsolver.info()!=Eigen::Success)
++            throw std::invalid_argument("Reference certificate eigensolver failed");
++        const double epsilon=c.inertia_uncertainty_norm_bound,dmax=c.reference_decay.maxCoeff();
++        const double numerical_margin=64.*std::numeric_limits<double>::epsilon()*J0.norm();
++        ReferenceCertificate certificate;
++        certificate.inertia_lower_bound=jsolver.eigenvalues().minCoeff()-epsilon;
++        certificate.nominal_damping_min=dsolver.eigenvalues().minCoeff();
++        certificate.damping_lower_bound=certificate.nominal_damping_min-epsilon*dmax;
++        if(!(certificate.inertia_lower_bound>numerical_margin))
++            throw std::invalid_argument("Offline inertia check failed: uncertainty ball is not uniformly SPD");
++        if(!(certificate.damping_lower_bound>numerical_margin*dmax))
++            throw std::invalid_argument("Offline reference check failed: sym(J0 D) margin does not exceed epsilon*max(D)");
++        // Conservative Frobenius bound for the linear map from symmetric inertia
++        // perturbations to the six gyroscopic coefficient rows. Scales matter.
++        double gyro_map_norm2=0.;
++        for(int i=0;i<3;++i)for(int j=i;j<3;++j){
++            Eigen::Matrix3d basis=Eigen::Matrix3d::Zero();
++            basis(i,j)=i==j?1.:1./std::sqrt(2.);basis(j,i)=basis(i,j);
++            gyro_map_norm2+=nominalGyroGains(basis,c.feature_scales).squaredNorm();
++        }
++        certificate.inertia_gain_offset_bounds<<c.reference_decay.norm()*epsilon,
++            std::sqrt(3.)*epsilon,std::sqrt(3.*gyro_map_norm2)*epsilon;
++        if(!certificate.inertia_gain_offset_bounds.allFinite()||
++           (certificate.inertia_gain_offset_bounds.array()>c.projection_inner.array()).any())
++            throw std::invalid_argument("Offline gain check failed: inner projection radii do not contain inertia-induced ideal gain bounds");
++        certificate.remaining_theta_budget=c.projection_inner(2)-certificate.inertia_gain_offset_bounds(2);
+         config_=c;
++        certificate_=certificate;
+         // Initial controller gains, not a maintained/estimated plant model.
+-        nominal_.kx=-c.reference_decay*J0;nominal_.kr=J0;
++        // Kx0^T = -J0 D, hence Kx0 = -D J0 (matrix order is essential).
++        nominal_.kx=-D*J0;nominal_.kr=J0;
+         nominal_.theta=nominalGyroGains(J0,c.feature_scales);
+         enabled_=true;initialized_=false;has_input_=false;state_=State{};
+         discrete_projection_active_=false;
+@@ -113,7 +172,23 @@ public:
+         if(mode=="legacy"){enabled_=false;initialized_=false;has_input_=false;return;}
+         if(mode!="direct_mrac_v1")throw std::invalid_argument("Unsupported rotational_design: use direct_mrac_v1 or legacy");
+         const auto& a=j.at("DIRECT_MRAC");Config c;
+-        c.reference_decay=a.at("reference_decay").template get<double>();
++        const auto& decay=a.at("reference_decay");
++        if(decay.is_number())c.reference_decay.setConstant(decay.template get<double>());
++        else {
++            if(!decay.is_array()||decay.size()!=3)throw std::invalid_argument("reference_decay requires three positive diagonal entries");
++            for(int i=0;i<3;++i)c.reference_decay(i)=decay.at(i).template get<double>();
++        }
++        if(!a.contains("inertia_uncertainty")||a.at("inertia_uncertainty").at("entrywise_percent").is_null())
++            throw std::invalid_argument("Set DIRECT_MRAC.inertia_uncertainty.entrywise_percent before flight; no uncertainty bound is assumed");
++        const auto& uncertainty=a.at("inertia_uncertainty");
++        const auto& tolerance=uncertainty.at("absolute_tolerance_kg_m2");
++        if(!tolerance.is_array()||tolerance.size()!=3)throw std::invalid_argument("Absolute inertia tolerance must be a symmetric 3x3 matrix");
++        Eigen::Matrix3d absolute_tolerance;
++        for(int i=0;i<3;++i){
++            if(!tolerance.at(i).is_array()||tolerance.at(i).size()!=3)throw std::invalid_argument("Absolute inertia tolerance must be a symmetric 3x3 matrix");
++            for(int k=0;k<3;++k)absolute_tolerance(i,k)=tolerance.at(i).at(k).template get<double>();
++        }
++        c.inertia_uncertainty_norm_bound=entrywiseInertiaBound(J0,uncertainty.at("entrywise_percent").template get<double>(),absolute_tolerance);
+         c.reference_attitude_gain=a.at("reference_attitude_gain").template get<double>();
+         c.attitude_torque_gain=a.at("attitude_torque_gain").template get<double>();
+         const auto read3=[&](const char* name,Eigen::Vector3d& target){
+@@ -136,8 +211,8 @@ public:
+         Output out;const auto& c=config_;
+         out.gradient=_attitude_commands_::weightedAttitudeErrorBody(in.Q,in.weights);
+         out.rate_error=in.omega-s.reference_rate;out.reference_error=s.reference_rate-in.desired_rate;
+-        out.reference_command=c.reference_decay*in.desired_rate+in.desired_rate_dot-c.reference_attitude_gain*out.gradient;
+-        out.reference_dot=-c.reference_decay*s.reference_rate+out.reference_command;
++        out.reference_command=c.reference_decay.cwiseProduct(in.desired_rate)+in.desired_rate_dot-c.reference_attitude_gain*out.gradient;
++        out.reference_dot=-c.reference_decay.cwiseProduct(s.reference_rate)+out.reference_command;
+         out.regressor=features(in,c.feature_scales);
+         // Fixed -k_R*g is deliberately OUTSIDE the adaptive cancellation regressor.
+         out.baseline=nominal_.kx.transpose()*in.omega+nominal_.kr.transpose()*out.reference_command-
+@@ -189,7 +264,7 @@ public:
+         has_input_=false;
+     }
+ private:
+-    Config config_;State state_;Input last_input_;Gains nominal_;
++    Config config_;State state_;Input last_input_;Gains nominal_;ReferenceCertificate certificate_;
+     bool enabled_=false,initialized_=false,has_input_=false,discrete_projection_active_=false;
+ };
+ } // namespace _direct_mrac_
+diff --git a/src/acsl_flight/params/control_algorithms/qrbp/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json b/src/acsl_flight/params/control_algorithms/qrbp/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
+index 1364c0e..fe40d63 100644
+--- a/src/acsl_flight/params/control_algorithms/qrbp/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
++++ b/src/acsl_flight/params/control_algorithms/qrbp/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
+@@ -252,7 +252,11 @@
+   },
+   "rotational_design": "direct_mrac_v1",
+   "DIRECT_MRAC": {
+-    "reference_decay": 6.3,
++    "reference_decay": [
++      6.3,
++      5.4,
++      0.9900000000000001
++    ],
+     "reference_attitude_gain": 9.0,
+     "attitude_torque_gain": 0.24671421,
+     "adaptation_rates": [
+@@ -288,6 +292,26 @@
+       1.0
+     ],
+     "deadzone_start": 0.0,
+-    "deadzone_end": 0.0
++    "deadzone_end": 0.0,
++    "inertia_uncertainty": {
++      "entrywise_percent": null,
++      "absolute_tolerance_kg_m2": [
++        [
++          0.0,
++          0.0,
++          0.0
++        ],
++        [
++          0.0,
++          0.0,
++          0.0
++        ],
++        [
++          0.0,
++          0.0,
++          0.0
++        ]
++      ]
++    }
+   }
+ }
+diff --git a/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json b/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
+index d6bbed6..5c529e8 100644
+--- a/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
++++ b/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
+@@ -244,7 +244,11 @@
+   },
+   "rotational_design": "direct_mrac_v1",
+   "DIRECT_MRAC": {
+-    "reference_decay": 35.0,
++    "reference_decay": [
++      35.0,
++      30.0,
++      5.5
++    ],
+     "reference_attitude_gain": 10.0,
+     "attitude_torque_gain": 0.1061757,
+     "adaptation_rates": [
+@@ -280,6 +284,26 @@
+       1.0
+     ],
+     "deadzone_start": 0.0,
+-    "deadzone_end": 0.0
++    "deadzone_end": 0.0,
++    "inertia_uncertainty": {
++      "entrywise_percent": null,
++      "absolute_tolerance_kg_m2": [
++        [
++          0.0,
++          0.0,
++          0.0
++        ],
++        [
++          0.0,
++          0.0,
++          0.0
++        ],
++        [
++          0.0,
++          0.0,
++          0.0
++        ]
++      ]
++    }
+   }
+ }
+diff --git a/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_2L/gains_MRAC_GEOMETRIC_2L.json b/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_2L/gains_MRAC_GEOMETRIC_2L.json
+index d10114c..b0cf40b 100644
+--- a/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_2L/gains_MRAC_GEOMETRIC_2L.json
++++ b/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_2L/gains_MRAC_GEOMETRIC_2L.json
+@@ -274,7 +274,11 @@
+   },
+   "rotational_design": "direct_mrac_v1",
+   "DIRECT_MRAC": {
+-    "reference_decay": 35.0,
++    "reference_decay": [
++      35.0,
++      30.0,
++      30.0
++    ],
+     "reference_attitude_gain": 62.0,
+     "attitude_torque_gain": 0.39657618,
+     "adaptation_rates": [
+@@ -310,6 +314,26 @@
+       1.0
+     ],
+     "deadzone_start": 0.0,
+-    "deadzone_end": 0.0
++    "deadzone_end": 0.0,
++    "inertia_uncertainty": {
++      "entrywise_percent": null,
++      "absolute_tolerance_kg_m2": [
++        [
++          0.0,
++          0.0,
++          0.0
++        ],
++        [
++          0.0,
++          0.0,
++          0.0
++        ],
++        [
++          0.0,
++          0.0,
++          0.0
++        ]
++      ]
++    }
+   }
+ }
+diff --git a/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_NA_EBCI/gains_MRAC_GEOMETRIC_NA_EBCI.json b/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_NA_EBCI/gains_MRAC_GEOMETRIC_NA_EBCI.json
+index 69bc47f..d54784d 100644
+--- a/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_NA_EBCI/gains_MRAC_GEOMETRIC_NA_EBCI.json
++++ b/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_NA_EBCI/gains_MRAC_GEOMETRIC_NA_EBCI.json
+@@ -253,7 +253,11 @@
+   },
+   "rotational_design": "direct_mrac_v1",
+   "DIRECT_MRAC": {
+-    "reference_decay": 35.0,
++    "reference_decay": [
++      35.0,
++      30.0,
++      30.0
++    ],
+     "reference_attitude_gain": 62.0,
+     "attitude_torque_gain": 0.39657618,
+     "adaptation_rates": [
+@@ -289,6 +293,26 @@
+       1.0
+     ],
+     "deadzone_start": 0.0,
+-    "deadzone_end": 0.0
++    "deadzone_end": 0.0,
++    "inertia_uncertainty": {
++      "entrywise_percent": null,
++      "absolute_tolerance_kg_m2": [
++        [
++          0.0,
++          0.0,
++          0.0
++        ],
++        [
++          0.0,
++          0.0,
++          0.0
++        ],
++        [
++          0.0,
++          0.0,
++          0.0
++        ]
++      ]
++    }
+   }
+ }
+diff --git a/src/acsl_flight/params/control_algorithms/x8/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json b/src/acsl_flight/params/control_algorithms/x8/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
+index 1378507..b6b2c95 100644
+--- a/src/acsl_flight/params/control_algorithms/x8/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
++++ b/src/acsl_flight/params/control_algorithms/x8/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json
+@@ -221,7 +221,11 @@
+   },
+   "rotational_design": "direct_mrac_v1",
+   "DIRECT_MRAC": {
+-    "reference_decay": 28.0,
++    "reference_decay": [
++      28.0,
++      24.0,
++      24.0
++    ],
+     "reference_attitude_gain": 31.0,
+     "attitude_torque_gain": 0.43093968,
+     "adaptation_rates": [
+@@ -257,6 +261,26 @@
+       1.0
+     ],
+     "deadzone_start": 0.0,
+-    "deadzone_end": 0.0
++    "deadzone_end": 0.0,
++    "inertia_uncertainty": {
++      "entrywise_percent": null,
++      "absolute_tolerance_kg_m2": [
++        [
++          0.0,
++          0.0,
++          0.0
++        ],
++        [
++          0.0,
++          0.0,
++          0.0
++        ],
++        [
++          0.0,
++          0.0,
++          0.0
++        ]
++      ]
++    }
+   }
+ }
+diff --git a/src/acsl_flight/test/check_direct_mrac_preflight.py b/src/acsl_flight/test/check_direct_mrac_preflight.py
+new file mode 100644
+index 0000000..d1ee218
+--- /dev/null
++++ b/src/acsl_flight/test/check_direct_mrac_preflight.py
+@@ -0,0 +1,44 @@
++#!/usr/bin/env python3
++"""Check direct-MRAC flight gains without ROS or aircraft connection.
++
++Uses the production C++ configuration check and compiled platform inertia.
++Default: all five delivered geometric gain files. An unset bound fails.
++Select a vehicle with --platform, or one file with --platform and --gains.
++No gain files are changed. Return status is nonzero if any selected check fails.
++"""
++import argparse
++import json
++from pathlib import Path
++import subprocess
++import tempfile
++
++p=argparse.ArgumentParser(description=__doc__)
++p.add_argument('--boost-include',type=Path)
++p.add_argument('--platform',choices=['quadm','qrbp','x8'])
++p.add_argument('--gains',type=Path,help='One explicit gain file; requires --platform')
++p.add_argument('--config-root',type=Path,help='Alternative repository-style configuration root')
++a=p.parse_args()
++if a.gains and not a.platform:p.error('--gains requires --platform')
++pkg=Path(__file__).resolve().parents[1];inc=pkg/'include';repo=pkg.parents[1]
++config_root=a.config_root.resolve() if a.config_root else repo
++targets=[]
++if a.gains:targets=[(a.platform,a.gains.resolve())]
++else:
++ for platform,controller in [('quadm','MRAC_GEOMETRIC'),('quadm','MRAC_GEOMETRIC_2L'),
++                             ('quadm','MRAC_GEOMETRIC_NA_EBCI'),('qrbp','MRAC_GEOMETRIC'),('x8','MRAC_GEOMETRIC')]:
++  if not a.platform or platform==a.platform:
++   targets.append((platform,config_root/f'src/acsl_flight/params/control_algorithms/{platform}/{controller}/gains_{controller}.json'))
++with tempfile.TemporaryDirectory(prefix='direct-mrac-preflight-') as td:
++ binary=Path(td)/'preflight'
++ includes=[inc/'utils/eigen',inc/'utils/json/include',inc/'utils/flightstack_helpers',inc/'utils/lyapunov_solver']
++ includes += [inc/'control/platforms'/v for v in ['quadm','qrbp','x8']]
++ if a.boost_include:includes.insert(0,a.boost_include.resolve())
++ subprocess.run(['g++','-std=c++17','-O1','-g0','-Wno-deprecated-declarations']+['-I'+str(v) for v in includes]+
++                [str(pkg/'test/preflight_direct_mrac.cpp'),'-o',str(binary)],check=True)
++ reports=[]
++ for platform,path in targets:
++  result=subprocess.run([str(binary),platform,str(path)],capture_output=True,text=True)
++  if result.returncode not in (0,1):raise RuntimeError(result.stderr)
++  reports.append(json.loads(result.stdout))
++ print(json.dumps({'passed':all(r['passed'] for r in reports),'checks':reports},indent=2))
++ raise SystemExit(0 if all(r['passed'] for r in reports) else 1)
+diff --git a/src/acsl_flight/test/preflight_direct_mrac.cpp b/src/acsl_flight/test/preflight_direct_mrac.cpp
+new file mode 100644
+index 0000000..fa793aa
+--- /dev/null
++++ b/src/acsl_flight/test/preflight_direct_mrac.cpp
+@@ -0,0 +1,43 @@
++// SPDX-License-Identifier: BSD-3-Clause
++// Offline-only configuration check using the production helper and platform constants.
++#include "direct_geometric_mrac.hpp"
++#include "quadm.hpp"
++#include "qrbp.hpp"
++#include "x8.hpp"
++#include <nlohmann/json.hpp>
++#include <fstream>
++#include <iostream>
++using nlohmann::json;
++template<class Matrix> json rows(const Matrix& m){json out=json::array();
++ for(int i=0;i<m.rows();++i){json row=json::array();for(int j=0;j<m.cols();++j)row.push_back(m(i,j));out.push_back(row);}return out;}
++int main(int argc,char** argv){
++ json report={{"passed",false},{"scope","offline inertia, reference damping and inertia-induced gain admissibility; not full-aircraft flight certification"}};
++ try{
++  if(argc!=3)throw std::invalid_argument("Expected platform and gain-file path");
++  const std::string platform=argv[1];report["platform"]=platform;report["gain_file"]=argv[2];
++  Eigen::Matrix3d J0;
++  if(platform=="quadm")J0=_quadm_::inertia_matrix_q;
++  else if(platform=="qrbp"){J0=_qrbp_::inertia_matrix_q;report["compiled_ZEDF9P"]=ZEDF9P;}
++  else if(platform=="x8")J0=_x8_::inertia_matrix_q;
++  else throw std::invalid_argument("Unknown platform");
++  report["nominal_inertia_kg_m2"]=rows(J0);
++  std::ifstream file(argv[2]);if(!file)throw std::invalid_argument("Cannot open gains file");json j;file>>j;
++  report["declared_uncertainty"]=j.at("DIRECT_MRAC").at("inertia_uncertainty");
++  report["reference_decay_per_s"]=j.at("DIRECT_MRAC").at("reference_decay");
++  if(j.value("rotational_design",std::string("legacy"))!="direct_mrac_v1")
++   throw std::invalid_argument("This preflight check requires direct_mrac_v1 selection");
++  _direct_mrac_::Controller controller;controller.configureFromJson(j,J0);
++  const auto& c=controller.config();const auto& result=controller.certificate();
++  report["absolute_spectral_uncertainty_bound_kg_m2"]=c.inertia_uncertainty_norm_bound;
++  report["inertia_lower_bound_kg_m2"]=result.inertia_lower_bound;
++  report["nominal_damping_min_kg_m2_per_s"]=result.nominal_damping_min;
++  report["robust_damping_lower_bound_kg_m2_per_s"]=result.damping_lower_bound;
++  report["inertia_gain_offset_bounds_Kx_Kr_Theta"]=rows(result.inertia_gain_offset_bounds);
++  report["inner_gain_offset_radii"]=rows(c.projection_inner);
++  report["remaining_Theta_budget_for_additional_matched_coefficients"]=result.remaining_theta_budget;
++  report["additional_matched_coefficients_still_require_offline_bound"]=true;
++  report["gate_and_leakage_match_nominal_proof"]=c.deadzone_end==0.&&c.leakage.isZero();
++  report["passed"]=true;
++ }catch(const std::exception& e){report["error"]=e.what();}
++ std::cout<<report.dump(2)<<"\n";return report["passed"].get<bool>()?0:1;
++}
+diff --git a/src/acsl_flight/test/run_yaw_controller_tests.py b/src/acsl_flight/test/run_yaw_controller_tests.py
+index f7ae14a..aa3fd17 100644
+--- a/src/acsl_flight/test/run_yaw_controller_tests.py
++++ b/src/acsl_flight/test/run_yaw_controller_tests.py
+@@ -6,6 +6,8 @@ Controller math, gains, filters, adaptive laws, allocation and trajectory code
+ are the production code. No ROS/PX4 or logging backend is exercised.
+ """
+ import argparse
++import shutil
++import json
+ import os
+ from pathlib import Path
+ import re
+@@ -45,10 +47,20 @@ with tempfile.TemporaryDirectory(prefix='acsl-yaw-controllers-') as td:
+     subprocess.run([str(adaptive)], check=True)
+     reference = tmp/'reference_tests'
+     subprocess.run(flags + ['-I'+str(inc/'utils/eigen'), '-I'+str(inc/'utils/flightstack_helpers'),
+-                            str(pkg/'test/test_attitude_reference_mrac.cpp'), '-o', str(reference)], check=True)
++                            '-I'+str(inc/'utils/json/include'), str(pkg/'test/test_attitude_reference_mrac.cpp'), '-o', str(reference)], check=True)
+     subprocess.run([str(reference)], check=True)
+     if a.core_only:
+         raise SystemExit(0)
++    # Flight files deliberately leave uncertainty unset. Test assumptions live
++    # only in this temporary runtime tree and never alter delivered gains.
++    runtime=tmp/'runtime'
++    shutil.copytree(pkg/'params',runtime/'src/acsl_flight/params')
++    for path in (runtime/'src/acsl_flight/params').rglob('*.json'):
++        settings=json.loads(path.read_text())
++        if settings.get('rotational_design')=='direct_mrac_v1':
++            settings['DIRECT_MRAC']['inertia_uncertainty']['entrywise_percent']=10.0
++            path.write_text(json.dumps(settings))
++    print('TEST ONLY: 10% entrywise inertia bound in temporary gain copies; flight files unchanged.',flush=True)
+     # Only the logging base is substituted; actual controller/logger declarations remain.
+     (tmp/'flight_log.hpp').write_text('#pragma once\nnamespace _flight_log_ { class blackbox {}; }\n')
+     config = (inc/'config/global_config.hpp').read_text()
+@@ -100,4 +112,4 @@ void {logger_name}::logLogData() {{}}
+         binary = tmp/'controller_tests'
+         print('Compiling actual controller:',rel,flush=True)
+         subprocess.run(args + [str(unit)] + objects + ['-Wl,--gc-sections','-o',str(binary)],cwd=repo,check=True)
+-        subprocess.run([str(binary)],cwd=repo,check=True)
++        subprocess.run([str(binary)],cwd=runtime,check=True)
+diff --git a/src/acsl_flight/test/simulate_attitude_reference.cpp b/src/acsl_flight/test/simulate_attitude_reference.cpp
+index 12baa52..489dab0 100644
+--- a/src/acsl_flight/test/simulate_attitude_reference.cpp
++++ b/src/acsl_flight/test/simulate_attitude_reference.cpp
+@@ -11,11 +11,14 @@ static Matrix3d rotation(double r,double p,double y){return (AngleAxisd(y,Vector
+ struct Case{const char* name;Matrix3d initial;Vector3d rate;bool moving=false,features=false,sampled=false,saturated=false,half_turn=false,frozen=false;double duration=30.,bias_scale=1.;};
+ int main(){try{
+  Matrix3d J0;J0<<.00677586,.00000121,.00000914,.00000121,.00639639,.00000215,.00000914,.00000215,.01061757;
+- Matrix3d E;E<<.04,.035/std::sqrt(2.),-.04/std::sqrt(2.),.035/std::sqrt(2.),-.03,.015/std::sqrt(2.),-.04/std::sqrt(2.),.015/std::sqrt(2.),.02;
+- const Matrix3d L=J0.llt().matrixL(),J=L*(Matrix3d::Identity()+E)*L.transpose(),inv=J.inverse();
+- Config cfg;cfg.reference_decay=35.;cfg.reference_attitude_gain=10.;cfg.attitude_torque_gain=.1061757;
++ Matrix3d relative;relative<<.04,.035,-.04,.035,-.03,.015,-.04,.015,.02;
++ const Matrix3d J=J0+J0.cwiseAbs().cwiseProduct(relative),inv=J.inverse();
++ Config cfg;cfg.reference_decay<<35.,30.,5.5;cfg.inertia_uncertainty_norm_bound=entrywiseInertiaBound(J0,10.,Matrix3d::Zero());cfg.reference_attitude_gain=10.;cfg.attitude_torque_gain=.1061757;
+  cfg.adaptation_rates<<.1,.001,.01;cfg.projection_inner<<.5*35*J0.norm(),.5*J0.norm(),.1;cfg.projection_outer=1.5*cfg.projection_inner;
++ const Matrix3d D=cfg.reference_decay.asDiagonal();
+  Controller ctl;ctl.configure(cfg,J0);
++ if(((J-J0).cwiseAbs().array()>.1*J0.cwiseAbs().array()).any())throw std::runtime_error("test inertia exceeds entrywise guarantee");
++ if((J-J0).norm()>cfg.inertia_uncertainty_norm_bound)throw std::runtime_error("test inertia exceeds certified spectral bound");
+  std::vector<Case> cases={{"yaw_90",rotation(0,0,M_PI/2),Vector3d::Zero()},
+  {"yaw_minus_170",rotation(0,0,-170*M_PI/180.),Vector3d::Zero()},
+  {"yaw_179",rotation(0,0,179*M_PI/180.),Vector3d::Zero()},
+@@ -32,7 +35,7 @@ int main(){try{
+  double adaptive_bias_error=0.,frozen_bias_error=0.;
+  for(const auto& test:cases){
+   ctl.configure(cfg,J0);FullState x=FullState::Zero();x.head<4>()=Quaterniond(test.initial).coeffs();x.segment<3>(4)=test.rate;x.segment<3>(7)=test.rate;
+-  Gains ideal;ideal.kx=-cfg.reference_decay*J;ideal.kr=J;ideal.theta=nominalGyroGains(J,cfg.feature_scales);
++  Gains ideal;ideal.kx=-D*J;ideal.kr=J;ideal.theta=nominalGyroGains(J,cfg.feature_scales);
+   if(!test.half_turn)ideal.theta.row(9)=test.bias_scale*RowVector3d(.001,-.0015,.001);
+   ideal.theta.block<3,3>(6,0)=Vector3d(.0007,-.0004,.0005).asDiagonal();
+   const auto& base=ctl.nominal_gains();
+diff --git a/src/acsl_flight/test/test_attitude_reference_mrac.cpp b/src/acsl_flight/test/test_attitude_reference_mrac.cpp
+index 81f7557..2860ab3 100644
+--- a/src/acsl_flight/test/test_attitude_reference_mrac.cpp
++++ b/src/acsl_flight/test/test_attitude_reference_mrac.cpp
+@@ -1,6 +1,7 @@
+ // SPDX-License-Identifier: BSD-3-Clause
+ #include "direct_geometric_mrac.hpp"
+ #include <Eigen/Geometry>
++#include <nlohmann/json.hpp>
+ #include <iostream>
+ #include <random>
+ #include <stdexcept>
+@@ -9,18 +10,23 @@ using namespace _direct_mrac_;
+ static unsigned checks=0;
+ static void check(bool ok,const char* text){++checks;if(!ok)throw std::runtime_error(text);}
+ static Matrix3d rotation(double r,double p,double y){return (AngleAxisd(y,Vector3d::UnitZ())*AngleAxisd(p,Vector3d::UnitY())*AngleAxisd(r,Vector3d::UnitX())).toRotationMatrix();}
+-static Config configuration(){Config c;c.reference_decay=35.;c.reference_attitude_gain=10.;c.attitude_torque_gain=.1061757;
++static Config configuration(){Config c;c.reference_decay<<35.,30.,5.5;c.inertia_uncertainty_norm_bound=.0011;c.reference_attitude_gain=10.;c.attitude_torque_gain=.1061757;
+  c.adaptation_rates<<.1,.001,.01;c.projection_inner<<.25,.007,.1;c.projection_outer<<.4,.011,.15;return c;}
+ int main(){try{
+  Matrix3d J0;J0<<.00677586,.00000121,.00000914,.00000121,.00639639,.00000215,.00000914,.00000215,.01061757;
+  Controller controller;const Config cfg=configuration();controller.configure(cfg,J0);
+  std::mt19937 rng(6052);std::uniform_real_distribution<double> d(-1.,1.);
+  const auto random3=[&](){return Vector3d(d(rng),d(rng),d(rng));};
+- const Matrix3d L=J0.llt().matrixL();
++ const Matrix3d D=cfg.reference_decay.asDiagonal();
++ check((controller.nominal_gains().kx+D*J0).norm()<1.e-14,"nominal Kx=-D J0, not -J0 D");
++ check((D*J0-J0*D).norm()>1.e-4,"nominal inertia and unequal reference rates do not commute");
++ const auto certificate=controller.certificate();
++ check(certificate.inertia_lower_bound>0.&&certificate.damping_lower_bound>0.,"offline certificate has strict positive margins");
+  for(int n=0;n<1000;++n){
+-  Matrix3d H=Matrix3d::NullaryExpr([&](){return d(rng);});H=(.5*(H+H.transpose())).eval();H*=.15/H.norm();
+-  const Matrix3d J=L*(Matrix3d::Identity()+H)*L.transpose();
+-  Gains ideal;ideal.kx=-cfg.reference_decay*J;ideal.kr=J;
++  Matrix3d H=Matrix3d::NullaryExpr([&](){return d(rng);});H=(.5*(H+H.transpose())).eval();H*=.8*cfg.inertia_uncertainty_norm_bound/H.norm();
++  const Matrix3d J=J0+H;
++  check(SelfAdjointEigenSolver<Matrix3d>((J*D+D*J)/2.).eigenvalues().minCoeff()>=certificate.damping_lower_bound-1.e-12,"declared uncertainty guarantees damping throughout random inertia set");
++  Gains ideal;ideal.kx=-D*J;ideal.kr=J;
+   ideal.theta=nominalGyroGains(J,cfg.feature_scales);
+   for(int i=6;i<10;++i)for(int j=0;j<3;++j)ideal.theta(i,j)=.001*d(rng);
+   const auto& base=controller.nominal_gains();
+@@ -37,20 +43,20 @@ int main(){try{
+   check((physical_F-ideal.theta.transpose()*out.regressor).norm()<1.e-12,"complete gyroscopic and matched-feature parameterization");
+   const Matrix3d ex=gains.kx-ideal.kx,er=gains.kr-ideal.kr;const Theta et=gains.theta-ideal.theta;
+   const Vector3d edot=J.ldlt().solve(out.torque+in.nominal_aero_moment+physical_F)-out.reference_dot;
+-  const Vector3d matched=-cfg.reference_decay*J*out.rate_error-cfg.attitude_torque_gain*out.gradient+
++  const Vector3d matched=-J*D*out.rate_error-cfg.attitude_torque_gain*out.gradient+
+      ex.transpose()*in.omega+er.transpose()*out.reference_command-et.transpose()*out.regressor;
+   check((J*edot-matched).norm()<1.e-11,"direct matching rate-error equation with protected attitude feedback");
+   const double derivative=cfg.attitude_torque_gain*out.gradient.dot(in.omega-in.desired_rate)+
+     cfg.attitude_torque_gain/cfg.reference_attitude_gain*out.reference_error.dot(out.reference_dot-in.desired_rate_dot)+
+     out.rate_error.dot(J*edot)+(ex.array()*out.kx_dot.array()).sum()/cfg.adaptation_rates(0)+
+     (er.array()*out.kr_dot.array()).sum()/cfg.adaptation_rates(1)+(et.array()*out.theta_dot.array()).sum()/cfg.adaptation_rates(2);
+-  const double bound=-cfg.attitude_torque_gain*cfg.reference_decay/cfg.reference_attitude_gain*out.reference_error.squaredNorm()-cfg.reference_decay*out.rate_error.dot(J*out.rate_error);
++  const double bound=-cfg.attitude_torque_gain/cfg.reference_attitude_gain*out.reference_error.dot(D*out.reference_error)-out.rate_error.dot(J*D*out.rate_error);
+   check(derivative<=bound+1.e-10,"joint direct-MRAC Lyapunov inequality");
+   const double eps=1.e-6;const Vector3d eta=in.omega-in.desired_rate;
+   const Matrix3d step=AngleAxisd(eps*eta.norm(),eta.normalized()).toRotationMatrix();
+   const auto U=[&](const Matrix3d& Q){return (in.weights.asDiagonal()*(Matrix3d::Identity()-Q)).trace();};
+   check(std::abs((U(in.Q*step)-U(in.Q*step.transpose()))/(2*eps)-out.gradient.dot(eta))<1.e-8,"independent attitude potential derivative");
+-  check((gains.kx+cfg.reference_decay*gains.kr).norm()>1.e-3,"controller gains are independent and not one inertia estimate");
++  check((gains.kx+D*gains.kr).norm()>1.e-3,"controller gains are independent and not one inertia estimate");
+   check((gains.kr-gains.kr.transpose()).norm()>1.e-6,"direct Kr is not forced to be a symmetric physical parameter");
+  }
+  // At perfect attitude/rate tracking with nonzero rates, exact ideal gains
+@@ -64,7 +70,7 @@ int main(){try{
+  // A second sample introduces rate mismatch and independent direct-gain updates.
+  in.omega<<.3,-.2,.5;controller.command(in);controller.advance(.01);
+  const auto updated=controller.gains(controller.state());
+- check((updated.kx+cfg.reference_decay*updated.kr).norm()>1.e-7,"online gains evolve independently of physical inertia identities");
++ check((updated.kx+D*updated.kr).norm()>1.e-7,"online gains evolve independently of physical inertia identities");
+  bool caught=false;try{controller.advance(.01);}catch(const std::invalid_argument&){caught=true;}check(caught,"no double advancement");
+  // Projection metric property, outer-boundary tangency and safe sampled gain bounds.
+  for(int n=0;n<100;++n){Matrix3d X=Matrix3d::Random();X*=.4/X.norm();Matrix3d Y=Matrix3d::Random();bool active=false;
+@@ -73,9 +79,57 @@ int main(){try{
+  Config fast=cfg;fast.adaptation_rates*=100.;controller.configure(fast,J0);in=Input{};in.weights<<2.,2.4,3.5;in.Q=rotation(.3,-.4,1.2);
+  for(int n=0;n<50;++n){in.omega=random3();controller.command(in);controller.advance(.01);const auto& st=controller.state();
+   check(st.delta_kx.norm()<=fast.projection_outer(0)+1.e-12&&st.delta_kr.norm()<=fast.projection_outer(1)+1.e-12&&st.delta_theta.norm()<=fast.projection_outer(2)+1.e-12,"discrete direct-gain bounds");}
+- for(int bad=0;bad<6;++bad){Config c=cfg;if(bad==0)c.reference_decay=0.;if(bad==1)c.adaptation_rates(1)=-1.;
++ for(int bad=0;bad<6;++bad){Config c=cfg;if(bad==0)c.reference_decay(1)=0.;if(bad==1)c.adaptation_rates(1)=-1.;
+   if(bad==2)c.projection_outer(0)=c.projection_inner(0);if(bad==3)c.leakage(0)=-1.;if(bad==4)c.feature_scales(1)=0.;if(bad==5)c.deadzone_start=c.deadzone_end=.1;
+   caught=false;try{controller.configure(c,J0);}catch(const std::invalid_argument&){caught=true;}check(caught,"invalid direct configuration rejected");}
+  controller.configure(cfg,J0);in.Q=Matrix3d::Identity();in.Q(0,0)=-1.;caught=false;try{controller.command(in);}catch(const std::invalid_argument&){caught=true;}check(caught,"improper rotation rejected");
++ // Reject a stable diagonal reference whose J-weighted damping is indefinite.
++ Matrix3d noncommuting;noncommuting<<1.,.9,0.,.9,1.,0.,0.,0.,1.;
++ Config unsafe=cfg;unsafe.reference_decay<<1.,10.,2.;unsafe.inertia_uncertainty_norm_bound=0.;
++ caught=false;try{controller.configure(unsafe,noncommuting);}catch(const std::invalid_argument&){caught=true;}
++ check(caught,"positive D and SPD J alone are insufficient");
++ for(int bad=0;bad<9;++bad){Config c=cfg;
++  if(bad==0)c.inertia_uncertainty_norm_bound=-.1;
++  if(bad==1)c.inertia_uncertainty_norm_bound=std::numeric_limits<double>::quiet_NaN();
++  if(bad==2)c.inertia_uncertainty_norm_bound=std::numeric_limits<double>::infinity();
++  if(bad==3)c.inertia_uncertainty_norm_bound=certificate.nominal_damping_min/c.reference_decay.maxCoeff();
++  if(bad==4)c.inertia_uncertainty_norm_bound=.1;
++  if(bad>=5&&bad<=7)c.projection_inner(bad-5)=.5*certificate.inertia_gain_offset_bounds(bad-5);
++  if(bad==8)c.reference_decay(0)=std::numeric_limits<double>::infinity();
++  caught=false;try{controller.configure(c,J0);}catch(const std::invalid_argument&){caught=true;}check(caught,"invalid uncertainty, boundary damping or insufficient gain radius rejected");}
++ // A scalar diagonal still reproduces the previous reference equations.
++ Config scalar=cfg;scalar.reference_decay.setConstant(35.);controller.configure(scalar,J0);
++ in.Q=rotation(.2,-.3,.5);in.omega<<.2,.4,-.3;in.desired_rate<<.3,-.4,.1;in.desired_rate_dot<<-.1,.2,.3;
++ s.reference_rate<<.7,-.2,.1;const auto equal=controller.evaluate(s,in);
++ const Vector3d previous=35.*in.desired_rate+in.desired_rate_dot-scalar.reference_attitude_gain*equal.gradient;
++ check((equal.reference_command-previous).norm()<1.e-13&&(equal.reference_dot+35.*s.reference_rate-previous).norm()<1.e-13,"equal diagonals recover scalar reference");
++ check((controller.nominal_gains().kx+35.*J0).norm()<1.e-13,"equal diagonals recover scalar nominal gain");
++ // Percentage is entrywise, with absolute tolerances for zero/near-zero entries.
++ Matrix3d tolerance=Matrix3d::Constant(1.e-5);const Matrix3d envelope=.1*J0.cwiseAbs()+tolerance;
++ const double epsilon=entrywiseInertiaBound(J0,10.,tolerance);
++ for(int n=0;n<100;++n){Matrix3d perturbation;
++  for(int i=0;i<3;++i)for(int j=i;j<3;++j)perturbation(i,j)=perturbation(j,i)=d(rng)*envelope(i,j);
++  check(SelfAdjointEigenSolver<Matrix3d>(perturbation).eigenvalues().cwiseAbs().maxCoeff()<=epsilon+1.e-14,"entrywise envelope conservatively bounds spectral perturbations");}
++ Matrix3d diagonal=J0.diagonal().asDiagonal();tolerance.setZero();tolerance(0,1)=tolerance(1,0)=.001;
++ check(entrywiseInertiaBound(diagonal,0.,tolerance)>.00099,"absolute tolerance permits uncertain nominal zero entries");
++ for(int bad=0;bad<4;++bad){Matrix3d t=Matrix3d::Zero();double percent=10.;
++  if(bad==0)t(0,1)=.001;if(bad==1)t(0,0)=-.1;if(bad==2)percent=-1.;if(bad==3)t(0,0)=std::numeric_limits<double>::quiet_NaN();
++  caught=false;try{entrywiseInertiaBound(J0,percent,t);}catch(const std::invalid_argument&){caught=true;}check(caught,"invalid entrywise declaration rejected");}
++ nlohmann::json a={{"reference_decay",{35.,30.,5.5}},{"reference_attitude_gain",10.},{"attitude_torque_gain",.1061757},
++  {"adaptation_rates",{.1,.001,.01}},{"projection_inner",{.25,.007,.1}},{"projection_outer",{.4,.011,.15}},
++  {"leakage",{0.,0.,0.}},{"feature_scales",{1.,1.,1.,1.,1.,1.,1.,1.,1.,1.}},{"deadzone_start",0.},{"deadzone_end",0.},
++  {"inertia_uncertainty",{{"entrywise_percent",10.},{"absolute_tolerance_kg_m2",{{0.,0.,0.},{0.,0.,0.},{0.,0.,0.}}}}}};
++ nlohmann::json settings={{"rotational_design","direct_mrac_v1"},{"DIRECT_MRAC",a}};
++ controller.configureFromJson(settings,J0);check(controller.config().reference_decay.isApprox(cfg.reference_decay),"three diagonal JSON values read");
++ for(int bad=0;bad<6;++bad){auto invalid=settings;
++  if(bad==0)invalid["DIRECT_MRAC"]["inertia_uncertainty"]["entrywise_percent"]=nullptr;
++  if(bad==1)invalid["DIRECT_MRAC"].erase("inertia_uncertainty");
++  if(bad==2)invalid["DIRECT_MRAC"]["reference_decay"]={1.,2.};
++  if(bad==3)invalid["DIRECT_MRAC"]["inertia_uncertainty"]["absolute_tolerance_kg_m2"]={{0.,0.},{0.,0.}};
++  if(bad==4)invalid["DIRECT_MRAC"]["inertia_uncertainty"]["entrywise_percent"]=100.;
++  if(bad==5)invalid["DIRECT_MRAC"]["reference_decay"]={1.,0.,3.};
++  caught=false;try{controller.configureFromJson(invalid,J0);}catch(const std::exception&){caught=true;}check(caught,"incomplete or inconsistent preflight JSON rejected");}
++ settings["DIRECT_MRAC"]["reference_decay"]=35.;controller.configureFromJson(settings,J0);
++ check(controller.config().reference_decay.isApprox(Vector3d::Constant(35.)),"scalar JSON compatibility still requires explicit uncertainty declaration");
+  std::cout<<"PASS direct MRAC matching, Lyapunov and integration: "<<checks<<" checks\n";
+ }catch(const std::exception&e){std::cerr<<"FAIL: "<<e.what()<<"\n";return 1;}}
+diff --git a/src/acsl_flight/test/test_controller_yaw.cpp b/src/acsl_flight/test/test_controller_yaw.cpp
+index cb51b6e..e416dfd 100644
+--- a/src/acsl_flight/test/test_controller_yaw.cpp
++++ b/src/acsl_flight/test/test_controller_yaw.cpp
+@@ -23,7 +23,11 @@ int main() {
+ #if GEOMETRIC
+     std::ifstream direct_gain_file(CONTROLLER_GAIN_PATH);
+     nlohmann::json direct_settings;direct_gain_file>>direct_settings;
+-    require(c.direct_mrac.enabled(),"checked-in geometric gain file selects direct MRAC");
++    require(c.direct_mrac.enabled(),"temporary test-bound geometric gain file selects direct MRAC");
++    require(c.direct_mrac.certificate().damping_lower_bound>0.,"actual configured diagonal reference passes uncertainty certificate");
++    auto unset_settings=direct_settings;unset_settings["DIRECT_MRAC"]["inertia_uncertainty"]["entrywise_percent"]=nullptr;
++    bool unset_rejected=false;try{c.direct_mrac.configureFromJson(unset_settings,test_inertia);}catch(const std::exception&){unset_rejected=true;}
++    require(unset_rejected,"unset flight uncertainty rejected by actual configuration path");
+     auto legacy_settings=direct_settings;legacy_settings["rotational_design"]="legacy";
+     c.direct_mrac.configureFromJson(legacy_settings,test_inertia);
+ #if QRBP
+@@ -200,9 +204,9 @@ int main() {
+         c.cim.omega_d<<.2*d(rng),.2*d(rng),.2*d(rng);c.cim.alpha_d<<.3*d(rng),.3*d(rng),.3*d(rng);
+         c.csm.K_hat_x_rot.setConstant(.5);c.csm.K_hat_r_rot.setConstant(.6);c.csm.Theta_hat_rot.setConstant(.7);c.csm.e_omega_ref_I.setConstant(20.);
+         c.compute_rotational_control();const auto& cfg=c.direct_mrac.config();
+-        const Eigen::Vector3d r=cfg.reference_decay*c.cim.omega_d+c.cim.alpha_d-cfg.reference_attitude_gain*c.cim.Xi_e;
++        const Eigen::Vector3d r=cfg.reference_decay.cwiseProduct(c.cim.omega_d)+c.cim.alpha_d-cfg.reference_attitude_gain*c.cim.Xi_e;
+         require((c.cim.omega_cmd-r).norm()<1.e-12,"actual direct reference command");
+-        require((c.cim.omega_ref_dot+cfg.reference_decay*c.csm.omega_ref-r).norm()<1.e-12,"actual scalar reference decay");
++        require((c.cim.omega_ref_dot+cfg.reference_decay.cwiseProduct(c.csm.omega_ref)-r).norm()<1.e-12,"actual diagonal reference decay");
+         _direct_mrac_::Vector10 phi;const double p=c.cim.omega.x(),q=c.cim.omega.y(),w=c.cim.omega.z();
+         phi<<p*p,q*q,w*w,q*w,p*w,p*q,0.,0.,0.,1.;
+ #if QRBP
+@@ -225,7 +229,7 @@ int main() {
+         c.direct_mrac.advance(.002);const auto& state=c.direct_mrac.state();
+         require(state.delta_kx.norm()<=cfg.projection_outer(0)+1.e-12&&state.delta_kr.norm()<=cfg.projection_outer(1)+1.e-12&&state.delta_theta.norm()<=cfg.projection_outer(2)+1.e-12,"direct gain bounds after advancement");
+     }
+-    require((c.cim.direct_kx+c.direct_mrac.config().reference_decay*c.cim.direct_kr).norm()>1.e-6,"actual adapted gains are independent of a single inertia parameter");
++    require((c.cim.direct_kx+c.direct_mrac.config().reference_decay.asDiagonal()*c.cim.direct_kr).norm()>1.e-6,"actual adapted gains are independent of a single inertia parameter");
+     c.cim.internal_state_mu_x_filter.setZero();c.cim.internal_state_mu_y_filter.setZero();c.cim.internal_state_mu_z_filter.setZero();
+     c.cim.internal_state_omega_x_d_filter.setZero();c.cim.internal_state_omega_y_d_filter.setZero();c.cim.internal_state_omega_z_d_filter.setZero();
+     c.cim.e_tran_pos.setOnes();c.cim.e_tran_pos_ref.setZero();c.cim.x_tran_ref_dot.setZero();

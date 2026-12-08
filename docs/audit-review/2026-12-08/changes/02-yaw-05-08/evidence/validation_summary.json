@@ -1,0 +1,17 @@
+{
+  "normal_controller_checks": 18607,
+  "sanitized_controller_checks": 18607,
+  "common_frame_regression_checks": 11255,
+  "total_normal_checks": 29862,
+  "affected_controllers": 9,
+  "this_revision_files": 21,
+  "cumulative_files": 43,
+  "sanitizers": [
+    "AddressSanitizer",
+    "UndefinedBehaviorSanitizer"
+  ],
+  "leak_detection": false,
+  "full_ROS_PX4_build": false,
+  "closed_loop_SIL_HIL_flight": false,
+  "github_push": false
+}

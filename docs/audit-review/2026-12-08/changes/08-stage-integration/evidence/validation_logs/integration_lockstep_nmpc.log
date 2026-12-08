@@ -1,0 +1,7 @@
+TEST ONLY: 10% entrywise inertia bound in temporary gain copies; flight files unchanged.
+Test trajectory mode: lockstep (repository selection unchanged)
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD.cpp
+PASS integration src/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD.cpp: 24 checks
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/NMPC_HYBRID/NMPC_HYBRID_TD.cpp
+analytic filter errors 5.1462e-06, 2.91481e-07, 1.72923e-08; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/quadm/control_algorithms/NMPC_HYBRID/NMPC_HYBRID_TD.cpp: 26 checks

@@ -1,0 +1,87 @@
+diff --git a/src/acsl_flight/params/control_algorithms/qrbp/MRAC_PID/README.md b/src/acsl_flight/params/control_algorithms/qrbp/MRAC_PID/README.md
+new file mode 100644
+index 0000000..9e43583
+--- /dev/null
++++ b/src/acsl_flight/params/control_algorithms/qrbp/MRAC_PID/README.md
+@@ -0,0 +1,23 @@
++# QRBP MRAC_PID gain profile
++
++The distributed profile is an **adaptation-disabled baseline**. The controller
++loads nine effective adaptation matrices (three for translation and three for
++each rotational mode). Each matrix is multiplied by its own `scaling_coef`.
++With these effective matrices and the initial estimates all zero, finite
++regressors and errors produce zero adaptive force and torque. Reference models,
++baseline feedback, feedforward and dynamic inversion still run.
++
++For a recorded MRAC_PID run, generate the summary from the gains archived in
++that run. From the repository root, with `run` set to the run directory
++containing `MRAC_PID/`, use
++
++```sh
++python3 utils/summarize_mrac_pid_gains.py "$run/MRAC_PID/params/gains_MRAC_PID.json" > "$run/MRAC_PID/adaptation-manifest.json"
++```
++
++Keep the gain file with the manifest. Together they identify the exact scaled
++matrices, including partially enabled profiles. Check the controller log's
++three `mu_adaptive` components and three `tau_adaptive` components for observed
++activity in the relevant mode. A nonzero gain permits an update when its
++regressor and projected tracking error excite it. It does not establish that
++an update occurred or that the gain is suitable for flight.
+diff --git a/utils/summarize_mrac_pid_gains.py b/utils/summarize_mrac_pid_gains.py
+new file mode 100644
+index 0000000..1c027f6
+--- /dev/null
++++ b/utils/summarize_mrac_pid_gains.py
+@@ -0,0 +1,52 @@
++"""Write a QRBP MRAC_PID adaptation manifest to stdout from an archived gains file."""
++
++import argparse
++import hashlib
++import json
++import math
++from pathlib import Path
++
++
++def summarize(contents):
++    gains = json.loads(contents)
++    blocks = {}
++    groups = (
++        ("TRANSLATIONAL", "translational", (6, 3, 30)),
++        ("QUADCOPTER", "rotational_q", (3, 3, 12)),
++        ("BIPLANE", "rotational_b", (3, 3, 12)),
++    )
++    for section, suffix, sizes in groups:
++        for family, size in zip(("x", "r", "Theta"), sizes):
++            name = f"Gamma_{family}_{suffix}"
++            block = gains[section][name]
++            matrix = block["matrix"]
++            scale = block["scaling_coef"]
++            if len(matrix) != size or any(len(row) != size for row in matrix):
++                raise ValueError(f"{name} must be {size} by {size}")
++            entries = [value for row in matrix for value in row]
++            if any(type(v) not in (int, float) or not math.isfinite(v)
++                   for v in [scale, *entries]):
++                raise ValueError(f"{name} contains a non-finite or nonnumeric input")
++            effective = [scale * float(v) for v in entries]
++            maximum = max(abs(v) for v in effective)
++            if not math.isfinite(maximum):
++                raise ValueError(f"{name} has a non-finite effective entry")
++            blocks[name] = {"shape": [size, size], "scale": scale,
++                            "effective_max_abs": maximum,
++                            "effective_nonzero_entries": sum(v != 0 for v in effective)}
++    count = sum(b["effective_nonzero_entries"] > 0 for b in blocks.values())
++    return {"platform": "QRBP", "controller": "MRAC_PID",
++            "profile_sha256": hashlib.sha256(contents).hexdigest(),
++            "nonzero_gamma_blocks": count, "total_gamma_blocks": len(blocks),
++            "gamma_blocks": blocks}
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("profile", type=Path)
++    args = parser.parse_args()
++    try:
++        manifest = summarize(args.profile.read_bytes())
++    except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
++        parser.exit(1, f"Cannot summarize {args.profile}: {exc}\n")
++    print(json.dumps(manifest, indent=2, allow_nan=False))

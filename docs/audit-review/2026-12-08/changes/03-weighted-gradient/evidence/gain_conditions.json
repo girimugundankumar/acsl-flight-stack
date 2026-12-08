@@ -1,0 +1,57 @@
+[
+  {
+    "configuration": "src/acsl_flight/params/control_algorithms/qrbp/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+    "weights": [
+      2.0,
+      2.4,
+      3.5
+    ],
+    "minimum_Kp_eigenvalue": 9.0,
+    "minimum_symmetric_damping_eigenvalue": 0.4666666666666667,
+    "first_undesired_critical_potential": 8.8
+  },
+  {
+    "configuration": "src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+    "weights": [
+      2.0,
+      2.4,
+      3.5
+    ],
+    "minimum_Kp_eigenvalue": 10.0,
+    "minimum_symmetric_damping_eigenvalue": 0.6200000000000001,
+    "first_undesired_critical_potential": 8.8
+  },
+  {
+    "configuration": "src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_2L/gains_MRAC_GEOMETRIC_2L.json",
+    "weights": [
+      2.0,
+      2.4,
+      5.5
+    ],
+    "minimum_Kp_eigenvalue": 62.0,
+    "minimum_symmetric_damping_eigenvalue": 1.4516129032258065,
+    "first_undesired_critical_potential": 8.8
+  },
+  {
+    "configuration": "src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_NA_EBCI/gains_MRAC_GEOMETRIC_NA_EBCI.json",
+    "weights": [
+      2.0,
+      2.4,
+      5.5
+    ],
+    "minimum_Kp_eigenvalue": 62.0,
+    "minimum_symmetric_damping_eigenvalue": 1.4516129032258065,
+    "first_undesired_critical_potential": 8.8
+  },
+  {
+    "configuration": "src/acsl_flight/params/control_algorithms/x8/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+    "weights": [
+      2.0,
+      2.4,
+      5.5
+    ],
+    "minimum_Kp_eigenvalue": 31.0,
+    "minimum_symmetric_damping_eigenvalue": 2.903225806451613,
+    "first_undesired_critical_potential": 8.8
+  }
+]

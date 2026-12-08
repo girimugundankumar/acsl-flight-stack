@@ -1,0 +1,4 @@
+PASS proposed patch applies cleanly to target base 807b4ec36055b924f6d6a0d0d360721eb1dd2269
+PASS three reproduced candidate paths match the tested files byte-for-byte
+PASS active review branch has no changes outside docs/audit-review/2026-12-08/
+PASS all three production packing routines use the same 20-block, 208-scalar layout

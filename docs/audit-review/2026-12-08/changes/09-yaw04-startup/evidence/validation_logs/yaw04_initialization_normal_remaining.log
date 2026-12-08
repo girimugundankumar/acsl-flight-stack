@@ -1,0 +1,12 @@
+TEST ONLY: 10% entrywise inertia bound in temporary gain copies; flight files unchanged.
+Test trajectory mode: normal (repository selection unchanged)
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD.cpp
+PASS initialization src/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD.cpp: 28 checks
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/NMPC_HYBRID/NMPC_HYBRID_TD.cpp
+PASS initialization src/control/platforms/quadm/control_algorithms/NMPC_HYBRID/NMPC_HYBRID_TD.cpp: 47 checks
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/PID/PID_TD.cpp
+PASS initialization src/control/platforms/quadm/control_algorithms/PID/PID_TD.cpp: 35 checks
+Compiling actual controller: src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp
+PASS initialization src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp: 46 checks
+Repeating initialization regression in legacy rotational mode: src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp
+PASS initialization src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp: 46 checks

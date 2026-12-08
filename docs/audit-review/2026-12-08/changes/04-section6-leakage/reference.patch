@@ -1,0 +1,692 @@
+diff --git a/docs/Control-Correction-TODO.md b/docs/Control-Correction-TODO.md
+index ae76a7f..02140ba 100644
+--- a/docs/Control-Correction-TODO.md
++++ b/docs/Control-Correction-TODO.md
+@@ -10,10 +10,21 @@ separately. A passed unit test is not a completed flight-validation task.
+ - [x] **YAW-13 — body-coordinate weighted attitude gradient:** derive the correct
+   potential gradient and nominal energy identity; correct all five geometric
+   MRAC implementations; add coupled-rotation and normalization regressions.
+-- [ ] **YAW-05 remaining — complete adaptive rotational consistency:** identify
+-  the intended matching equations and Lyapunov function; reconcile attitude
+-  error, reference lag, input map, adaptive signal, robustification and projection.
+-  Verify nominal and adaptive closed-loop behavior with actual limits.
++- [x] **YAW-05a — rotational e-modification sign:** separate gradient sign from
++  leakage in all five geometric rotational loops; verify nonzero adaptive states.
++- [x] **YAW-05b — Section 6 reconciliation:** identify the supplied paper's
++  intended matching equations and document the rate/attitude conflict, excluded
++  identity baseline parameter and weighted-projection counterexample. This is
++  completion of the diagnosis, not closure of the controller-design defects.
++- [ ] **YAW-05c — complete adaptive rotational consistency:** put an attitude
++  objective into the reference/matching design; establish the composite proof,
++  physical input map and inertia/aerodynamic regressor. Then implement admissible
++  parameter bounds and a projection compatible with the Lyapunov metric. Verify
++  nominal and adaptive closed-loop behavior with actual limits. See
++  `Rotational-MRAC-Section6-Audit.md` for equations and acceptance boundaries.
++- [ ] **YAW-05d — remaining e-modification callers:** correct and test positive-
++  Gamma, subtractive-parameter calls in outer loops and other controller families;
++  the old shared helper remains in use outside the five corrected inner loops.
+ - [ ] **YAW-04 remaining — controller activation states:** initialize filters,
+   integrators, reference models and adaptive states consistently; test activation
+   with tilted attitudes, nonzero rates and reference offsets.
+diff --git a/docs/Rotational-MRAC-Section6-Audit.md b/docs/Rotational-MRAC-Section6-Audit.md
+new file mode 100644
+index 0000000..8994d0d
+--- /dev/null
++++ b/docs/Rotational-MRAC-Section6-Audit.md
+@@ -0,0 +1,221 @@
++# Rotational MRAC: Section 6 reconciliation
++
++Scope: `andrealaffly/ACSL-flightstack-winged`, local changes on base
++`8fabec381e4d7c99f294abab89f065e5fe0cb8ee`, following the YAW-13 package.
++Reference: the supplied `QRBP_Paper_JFI_Format.tex`, Section 6, particularly
++`section_desired_orientation` and `section_inner_loop`, and the theorem
++`theorem_classical_MRAC_projection` invoked from Section 3. The manuscript is
++reference material and has not been edited. Equation labels below identify the
++source independently of LaTeX numbering.
++
++## Result and implemented correction
++
++The paper identifies the intended MRAC construction. It does not resolve the
++gap between rate tracking and attitude stabilization in the current inner loop.
++This revision fixes a separate, definite e-modification sign defect in all five
++geometric rotational implementations: QUADM MRAC_GEOMETRIC, its 2L and NA_EBCI
++variants, QRBP MRAC_GEOMETRIC, and X8 MRAC_GEOMETRIC.
++
++Let `q=e^T P B`, gate `d` be the dead-zone multiplier, and Gamma be positive
++definite. For an additive control term `+K^T phi`, the update before projection is
++
++\[
++\dot{\hat K}=d\Gamma[-\phi q-\sigma\|q\|\hat K].
++\]
++
++For the subtractive term `-Theta^T Phi`, it is
++
++\[
++\dot{\hat\Theta}=d\Gamma_\Theta[\Phi q-\sigma_\Theta\|q\|\hat\Theta].
++\]
++
++The old helper encoded the gradient sign in Gamma, which also flipped the
++leakage sign. Consequently the Theta update had **positive leakage**. At zero
++regressor and nonzero q, it increased parameter magnitude. The new
++`signed_adaptive_update.hpp` separates the control-term sign from Gamma and
++always damps the estimate. It returns an evaluated, owning matrix. The owning
++return is an API guarantee, not a claim that the old expression caused a
++demonstrated flight-time lifetime failure.
++
++The three rotational updates now use this API. Gains, projection, dead-zone
++thresholds, reference dynamics, actuator allocation, and other controllers'
++adaptive laws retain their existing definitions. In particular, this revision
++does not fix the remaining positive-Gamma calls to the old helper in outer
++loops and other controller families; these are explicitly queued below.
++
++For the isolated leakage term, with `W=0.5 tr(K^T Gamma^{-1} K)`,
++`Wdot=-d sigma ||q|| ||K||_F^2 <= 0`. This is dissipation of the **estimate**,
++not a claim of nonpositive derivative for the estimation error about an unknown
++nonzero ideal parameter. Leakage normally introduces a residual in that latter
++analysis. The gate still freezes both terms when `||e|| <= delta e0`, ramps
++linearly up to `e0`, and equals one above `e0`. It does not freeze throughout
++the whole ball of radius `e0`.
++
++## Paper-to-code reconciliation
++
++| Item | Supplied Section 6 | Current code / conclusion |
++|---|---|---|
++| Angular velocity coordinates | Desired rate transported into the current body frame | Consistent with the earlier correction; distinguish vector acceleration from component derivative. |
++| Desired acceleration | Defines `alpha_d = dot(omega_d^J) + omega cross omega_d^J` | This is a transported physical acceleration. The rate-reference equation `eqn_omega_cmd` uses the ordinary component derivative `dot(omega_d^J)`. Substituting alpha_d directly there is inconsistent. The earlier patch supplies the ordinary derivative. |
++| Baseline acceleration | `eqn_rotational_baseline_control` contains `-Ibar dot(omega_ref)` | Nominal cancellation for `e=omega-omega_ref` needs the positive sign. The earlier patch remains justified; copying the manuscript sign back would reintroduce the defect. |
++| Attitude vector | `eqn_rotation_error_in_R` is `sum a_i e_i cross Q e_i` | This is the desired-frame gradient. Body-coordinate torque needs `Q^T` transport; YAW-13 supplies it. For a pure axis-i rotation the local gain involves the other two weights, not just a_i. |
++| Reference model | `x_ref=omega_ref`; command has desired rate, its derivative and reference-rate integral error | No attitude-error feedback appears in this model. The cited rate-tracking theorem does not establish attitude convergence. |
++| Baseline augmentation | Declares the ideal coefficient on `u_BL` to be the identity | Current adaptive torque subtracts the estimated baseline block. Exact ideal cancellation removes the entire baseline, including attitude feedback. |
++| Parameter admissibility | The invoked Section 3 theorem requires the ideal gain to belong to the projection set | The code's outer Frobenius radius for Theta is 0.25 in all five gain files; the identity baseline block alone has norm sqrt(3). |
++| Inertia regressor | Four terms, including `omega_z^2-omega_x^2`, for the stated xz-coupled inertia | The five implementations retain only three cross products for gyro terms. This cannot represent the full non-diagonal-inertia gyro moment. QRBP also uses a wing-only aerodynamic regressor rather than all six manuscript terms. |
++| Input effectiveness | Section 3 requires positive **diagonal** Lambda; Section 6 moves off-diagonal coupling into xi | Physical body-coordinate input map is the full inverse inertia. SPD alone does not satisfy the diagonal assumption. B=I is not by itself a defect; the decomposition and the bounded residual must be justified. |
++| Robustification | Section 6 invokes projection-based MRAC | Code adds dead-zone and e-modification; NA_EBCI adds another torque. The cited theorem is not automatically a proof for these additions. |
++
++## Why rate matching does not retain the attitude controller
++
++Partition the estimated uncertainty matrix by its baseline-torque rows, Theta_b,
++and its remaining rows, Theta_h. The implemented torque is
++
++\[
++\tau=(I-\hat\Theta_b^{T})\tau_{BL}
++       +\hat K_x^{T}\omega+\hat K_r^{T}r-\hat\Theta_h^{T}h.
++\]
++
++Consider a fixed desired attitude, zero measured and reference rates, zero
++reference integral, zero desired-rate derivative and zero aerodynamic moment.
++Then `e=0`, `r=0`, `h=0`, but at a general attitude error
++
++\[
++\tau_{BL}=-\bar J K_p g_B\ne0.
++\]
++
++The rate-only reference remains at zero. Requiring exact matching for all nearby
++attitude errors therefore requires `Theta_b^T=I`: Kp and Jbar are nonsingular,
++and g_B ranges over a neighborhood of zero. This is also the explicit baseline
++coefficient in the manuscript's augmented regressor. At that ideal block the
++restoring torque vanishes for **every** stationary attitude, including small
++nonzero errors, rather than only the special half-turn equilibria of YAW-06.
++
++The tests inject this block solely as an algebraic counterexample. It is outside
++the configured set and is not claimed to be a reachable adaptive state. The
++actual nominal state with zero estimates retains restoring torque and hence
++initially leaves zero rate error in order to correct attitude. That is the
++conflict between the two objectives in the present construction.
++
++For diagonal actual inertia and exactly represented gyro/aero terms, classical
++matching gives `Kx*^T=J A_ref`, `Kr*^T=J`, and `Theta_b*^T=I`. This illustration
++must not be extended to the full non-diagonal inertia using only the three
++existing gyro regressors. Increasing projection radii alone is not a remedy.
++
++## Corrected nominal energy versus the implemented adaptive signal
++
++Use `Q=Rd^T R`, `G=diag(a_i)`, `U=tr[G(I-Q)]`,
++`g_B=(GQ-Q^T G)^vee`, `v=R^T Rd Omega_d`,
++`e=omega-omega_ref`, and `z=omega_ref-v`. Then
++
++\[
++\dot U=g_B^T(e+z).
++\]
++
++For exact nominal inertia/aerodynamics and the corrected baseline,
++
++\[
++\dot e=-K_p g_B-K_d e+J^{-1}\tau_{ad}.
++\]
++
++For the supplied symmetric diagonal Kp and Kd, the candidate
++`V=U+0.5 e^T Kp^{-1} e` satisfies
++
++\[
++\dot V=-e^T K_p^{-1}K_d e+g_B^T z
++        +e^T K_p^{-1}J^{-1}\tau_{ad}.
++\]
++
++The implemented adaptive signal is `e^T P`, with P obtained from the rate-only
++model `A_ref=-Kp_omega_ref`. It cannot simply be asserted to cancel the last
++term of this candidate. Conversely, the usual rate-only MRAC Lyapunov function
++assumes matching that absorbs the baseline. These are different analyses.
++This is a gap in the claimed justification, not a proof that no alternative
++Lyapunov function could work. Reference lag, derivative-estimation error,
++saturation and the coupled outer loop require additional terms/assumptions.
++
++## Projection: bounded estimates do not establish the required inequality
++
++The current operator stacks every matrix entry into a single vector and uses
++the Euclidean Frobenius ball. With `h=(||X||_F^2-x_max)/epsilon` and outward
++update Y, it subtracts the radial component scaled by h. At the outer boundary
++it removes outward radial motion in continuous time. This alone does not prove
++the weighted parameter inequality used in the MRAC argument, nor invariance
++under finite RK4 steps.
++
++For positive diagonal Lambda, the parameter Lyapunov term in the classical
++matching calculation is `tr(tildeX^T Gamma^{-1} tildeX Lambda)`. Even with Gamma=I,
++the existing whole-matrix projection need not satisfy
++
++\[
++\operatorname{tr}[(X-X^*)^T(\operatorname{Proj}(X,Y)-Y)\Lambda]\le0.
++\]
++
++An executable counterexample uses
++`X=diag(0.1,1.1,0)`, `X*=diag(0.9,0,0)`, `Y=X`,
++`Lambda=diag(100,0.01,1)`, `x_max=1`, `epsilon=1`.
++The ideal lies strictly in the inner ball and X lies in the transition shell.
++The expression equals **+1.757338**, violating the required sign. These are
++diagnostic values, not the aircraft's configured Lambda. General nonscalar
++Gamma introduces another metric issue. Consequently a Gamma-only change to
++the whole-matrix radial correction is insufficient.
++
++A justified option for diagonal Lambda is **columnwise, Gamma-aware** convex
++projection. For column j with normal n_j, subtract
++`h_j Gamma n_j (n_j^T Y_j)/(n_j^T Gamma n_j)` when outward. The j-th Lyapunov
++correction is then a nonpositive quantity multiplied by positive lambda_j,
++provided the ideal column lies in its specified inner set. Adopting this
++requires column bounds that contain the intended ideal and deliberate torque
++limits; it changes the feasible set. It has not been silently substituted in
++this patch. A full, unknown, nondiagonal Lambda needs a different justification.
++
++## Remaining model and robustification obligations
++
++- For `omega=(p,0,0)` and off-diagonal J, `omega cross J omega` generally
++  contains terms proportional to p^2, whereas the three cross-product
++  regressors all vanish. Nominal gyro cancellation still works with the
++  corrected baseline and exact J; this observation concerns representation of
++  general inertia uncertainty and ideal matching after baseline cancellation.
++- The manuscript's off-diagonal input residual contains the applied torque.
++  A usable bound must include this dependency, aerodynamic cross-coupling and
++  the claimed rate/flight envelope. Assuming bounded xi is not a derivation of
++  that bound. Actuator clipping can bound the physical torque while introducing
++  a separate commanded-versus-applied input error.
++- In NA_EBCI, with B=I and q_column=P e, its negative q_column direction has
++  `e^T P J^{-1} tau_ebci <= 0` for SPD J and positive configured coefficient.
++  Missing explicit J multiplication is therefore not by itself a sign defect.
++  Its bound, gate and compatibility with a full attitude proof remain open.
++- Other uses of `AdaptiveLawDeadZoneEMod` with a positive Gamma and subtractive
++  parameter control retain the anti-leakage issue. Migrate them using each
++  controller's actual control sign and add nonzero-state regressions. Do not
++  reverse Gamma globally: that would also reverse the required gradient.
++
++## Recommended next implementation
++
++Retain the Section 6 architecture only after giving its reference model an
++attitude objective. A useful starting point, before integral/filter terms, is
++
++\[
++\dot\omega_{ref}=-K(\omega_{ref}-v)+\dot v-c g_B,
++\qquad K=K^T>0,\quad c>0.
++\]
++
++Here r contains the attitude correction. Under **ideal exact rate matching**
++(`e=0`), `z=omega_ref-v` obeys `dot z=-Kz-c g_B` and
++`W=cU+0.5||z||^2` satisfies `dot W=-z^T K z`. Thus ideal cancellation of the
++baseline no longer discards the attitude objective. When `e!=0`, the extra
++term is `c g_B^T e`, which must be handled jointly with the adaptive error
++dynamics; this short identity is not a complete adaptive proof. The existing
++reference integral, derivative filters and actuator constraints also require
++analysis. Smooth-law half-turn equilibria still remain (YAW-06).
++
++Alternatively, adopt a composite geometric error and inertia-parameterized
++adaptive torque with a corresponding new proof. That is a larger redesign.
++The recommended order is to resolve the attitude-aware reference and matching
++model, then choose admissible parameter sets and weighted column projection,
++then implement and validate the full adaptive loop. In parallel, the remaining
++anti-leakage callers can be corrected as an isolated coding batch. Neither
++arbitrary projection enlargement nor disabling adaptation closes these issues.
++
++No manuscript revision, gain retuning, new controller selection, GitHub push,
++flight certification or full adaptive stability claim is part of this batch.
+diff --git a/src/acsl_flight/CMakeLists.txt b/src/acsl_flight/CMakeLists.txt
+index 998efbb..3b3c609 100644
+--- a/src/acsl_flight/CMakeLists.txt
++++ b/src/acsl_flight/CMakeLists.txt
+@@ -175,6 +175,8 @@ if(BUILD_TESTING)
+   add_test(NAME control_frame_tests COMMAND control_frame_tests)
+   add_executable(attitude_command_tests test/test_attitude_commands.cpp)
+   add_test(NAME attitude_command_tests COMMAND attitude_command_tests)
++  add_executable(signed_adaptive_update_tests test/test_signed_adaptive_update.cpp)
++  add_test(NAME signed_adaptive_update_tests COMMAND signed_adaptive_update_tests)
+   find_package(ament_lint_auto REQUIRED)
+   # the following line skips the linter which checks for copyrights
+   # uncomment the line when a copyright and license is not present in all source files
+diff --git a/src/acsl_flight/include/utils/adaptive_laws/signed_adaptive_update.hpp b/src/acsl_flight/include/utils/adaptive_laws/signed_adaptive_update.hpp
+new file mode 100644
+index 0000000..7ca33b9
+--- /dev/null
++++ b/src/acsl_flight/include/utils/adaptive_laws/signed_adaptive_update.hpp
+@@ -0,0 +1,31 @@
++// SPDX-License-Identifier: BSD-3-Clause
++#pragma once
++#include <Eigen/Core>
++
++namespace _adaptive_laws_ {
++
++// Sign of the estimated parameter's contribution to the control input.
++enum class ParameterControlSign { Additive, Subtractive };
++
++// Gamma is positive definite; do not encode the gradient sign in Gamma.
++// q = e^T P B. For u_ad = +K^T phi the gradient is -Gamma*phi*q;
++// for u_ad = -Theta^T phi it is +Gamma*phi*q. In BOTH cases the
++// e-modification is -Gamma*sigma*||q||*estimate. The dead-zone gate
++// multiplies both terms, preserving the existing freeze behavior.
++// Preconditions: compatible dimensions, finite data, Gamma SPD,
++// 0 <= gate <= 1, sigma >= 0. These are configuration/caller contracts.
++// Returns an owning matrix, including when the arguments are expressions.
++// This fixes the leakage sign; it does not establish controller matching.
++template<class G, class Phi, class Q, class K>
++inline typename K::PlainObject signedDeadZoneEMod(
++    const Eigen::MatrixBase<G>& Gamma, double gate,
++    const Eigen::MatrixBase<Phi>& phi, const Eigen::MatrixBase<Q>& q,
++    double sigma, const Eigen::MatrixBase<K>& estimate,
++    ParameterControlSign control_sign)
++{
++    const double gradient_sign =
++        control_sign == ParameterControlSign::Additive ? -1.0 : 1.0;
++    return (gate * Gamma *
++            (gradient_sign * phi * q - sigma * q.norm() * estimate)).eval();
++}
++} // namespace _adaptive_laws_
+diff --git a/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp b/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp
+index 0529137..f3010c9 100644
+--- a/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp
++++ b/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp
+@@ -38,6 +38,7 @@
+ 
+ #include "MRAC_GEOMETRIC.hpp"
+ #include "attitude_commands.hpp"
++#include "signed_adaptive_update.hpp"
+ 
+ namespace _qrbp_{
+ namespace _mrac_geometric_{
+@@ -634,27 +635,31 @@ void mrac_geometric::compute_rotational_control()
+                                                               cip.dead_zone_delta_rotational,
+                                                               cip.dead_zone_e0_rotational);
+ 
+-  // Adaptive laws
+-  cim.K_hat_x_rot_dot = AdaptiveLawDeadZoneEMod(-cip.Gamma_x_rot,
++  // Gradient sign follows the control term; leakage always damps the estimate.
++  // See docs/Rotational-MRAC-Section6-Audit.md for remaining matching limits.
++  cim.K_hat_x_rot_dot = signedDeadZoneEMod(cip.Gamma_x_rot,
+                                                 cim.dead_zone_value_rotational,
+                                                 cim.omega,
+                                                 e_transpose_p_b,
+                                                 cip.sigma_x_rotational,
+-                                                csm.K_hat_x_rot);
++                                                csm.K_hat_x_rot,
++                                                ParameterControlSign::Additive);
+ 
+-  cim.K_hat_r_rot_dot = AdaptiveLawDeadZoneEMod(-cip.Gamma_r_rot,
++  cim.K_hat_r_rot_dot = signedDeadZoneEMod(cip.Gamma_r_rot,
+                                                 cim.dead_zone_value_rotational,
+                                                 cim.omega_cmd,
+                                                 e_transpose_p_b,
+                                                 cip.sigma_r_rotational,
+-                                                csm.K_hat_r_rot);
++                                                csm.K_hat_r_rot,
++                                                ParameterControlSign::Additive);
+ 
+-  cim.Theta_hat_rot_dot = AdaptiveLawDeadZoneEMod(cip.Gamma_Theta_rot,
++  cim.Theta_hat_rot_dot = signedDeadZoneEMod(cip.Gamma_Theta_rot,
+                                                   cim.dead_zone_value_rotational,
+                                                   cim.augmented_inner_loop_regressor,
+                                                   e_transpose_p_b,
+                                                   cip.sigma_Theta_rotational,
+-                                                  csm.Theta_hat_rot);	
++                                                  csm.Theta_hat_rot,
++                                                ParameterControlSign::Subtractive);
+ 
+   // Projection operator - Ball
+   // Projection operator K_hat_x
+diff --git a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp
+index 38783ff..0ea02ea 100644
+--- a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp
++++ b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp
+@@ -50,6 +50,7 @@ $$ $$\$$ |$$ |  $$ |$$ |  $$ |$$ |  $$ |$$ |\$  /$$ |
+ 
+ #include "MRAC_GEOMETRIC_TD.hpp"
+ #include "attitude_commands.hpp"
++#include "signed_adaptive_update.hpp"
+ 
+ namespace _quadm_{
+ namespace _mrac_geometric_{
+@@ -596,27 +597,31 @@ void mrac_geometric::compute_rotational_control()
+                                                               cip.dead_zone_delta_rotational,
+                                                               cip.dead_zone_e0_rotational);
+ 
+-  // Adaptive laws
+-  cim.K_hat_x_rot_dot = AdaptiveLawDeadZoneEMod(-cip.Gamma_x_rot,
++  // Gradient sign follows the control term; leakage always damps the estimate.
++  // See docs/Rotational-MRAC-Section6-Audit.md for remaining matching limits.
++  cim.K_hat_x_rot_dot = signedDeadZoneEMod(cip.Gamma_x_rot,
+                                                 cim.dead_zone_value_rotational,
+                                                 cim.omega,
+                                                 e_transpose_p_b,
+                                                 cip.sigma_x_rotational,
+-                                                csm.K_hat_x_rot);
++                                                csm.K_hat_x_rot,
++                                                ParameterControlSign::Additive);
+ 
+-  cim.K_hat_r_rot_dot = AdaptiveLawDeadZoneEMod(-cip.Gamma_r_rot,
++  cim.K_hat_r_rot_dot = signedDeadZoneEMod(cip.Gamma_r_rot,
+                                                 cim.dead_zone_value_rotational,
+                                                 cim.omega_cmd,
+                                                 e_transpose_p_b,
+                                                 cip.sigma_r_rotational,
+-                                                csm.K_hat_r_rot);
++                                                csm.K_hat_r_rot,
++                                                ParameterControlSign::Additive);
+ 
+-  cim.Theta_hat_rot_dot = AdaptiveLawDeadZoneEMod(cip.Gamma_Theta_rot,
++  cim.Theta_hat_rot_dot = signedDeadZoneEMod(cip.Gamma_Theta_rot,
+                                                   cim.dead_zone_value_rotational,
+                                                   cim.augmented_inner_loop_regressor,
+                                                   e_transpose_p_b,
+                                                   cip.sigma_Theta_rotational,
+-                                                  csm.Theta_hat_rot);	
++                                                  csm.Theta_hat_rot,
++                                                ParameterControlSign::Subtractive);
+ 
+   // Projection operator - Ball
+   // Projection operator K_hat_x
+diff --git a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp
+index 06c825c..ab25d80 100644
+--- a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp
++++ b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp
+@@ -50,6 +50,7 @@ $$ $$\$$ |$$ |  $$ |$$ |  $$ |$$ |  $$ |$$ |\$  /$$ |
+ 
+ #include "MRAC_GEOMETRIC_2L_TD.hpp"
+ #include "attitude_commands.hpp"
++#include "signed_adaptive_update.hpp"
+ 
+ namespace _quadm_{
+ namespace _mrac_geometric_2l_{
+@@ -666,27 +667,31 @@ void mrac_geometric_2l::compute_rotational_control()
+                                                               cip.dead_zone_delta_rotational,
+                                                               cip.dead_zone_e0_rotational);
+ 
+-  // Adaptive laws
+-  cim.K_hat_x_rot_dot = AdaptiveLawDeadZoneEMod(-cip.Gamma_x_rot,
++  // Gradient sign follows the control term; leakage always damps the estimate.
++  // See docs/Rotational-MRAC-Section6-Audit.md for remaining matching limits.
++  cim.K_hat_x_rot_dot = signedDeadZoneEMod(cip.Gamma_x_rot,
+                                                 cim.dead_zone_value_rotational,
+                                                 cim.omega,
+                                                 e_transpose_p_b,
+                                                 cip.sigma_x_rotational,
+-                                                csm.K_hat_x_rot);
++                                                csm.K_hat_x_rot,
++                                                ParameterControlSign::Additive);
+ 
+-  cim.K_hat_r_rot_dot = AdaptiveLawDeadZoneEMod(-cip.Gamma_r_rot,
++  cim.K_hat_r_rot_dot = signedDeadZoneEMod(cip.Gamma_r_rot,
+                                                 cim.dead_zone_value_rotational,
+                                                 cim.omega_cmd,
+                                                 e_transpose_p_b,
+                                                 cip.sigma_r_rotational,
+-                                                csm.K_hat_r_rot);
++                                                csm.K_hat_r_rot,
++                                                ParameterControlSign::Additive);
+ 
+-  cim.Theta_hat_rot_dot = AdaptiveLawDeadZoneEMod(cip.Gamma_Theta_rot,
++  cim.Theta_hat_rot_dot = signedDeadZoneEMod(cip.Gamma_Theta_rot,
+                                                   cim.dead_zone_value_rotational,
+                                                   cim.augmented_inner_loop_regressor,
+                                                   e_transpose_p_b,
+                                                   cip.sigma_Theta_rotational,
+-                                                  csm.Theta_hat_rot);	
++                                                  csm.Theta_hat_rot,
++                                                ParameterControlSign::Subtractive);
+ 
+   // Projection operator - Ball
+   // Projection operator K_hat_x
+diff --git a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp
+index 325fddc..f7e1821 100644
+--- a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp
++++ b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp
+@@ -50,6 +50,7 @@ $$ $$\$$ |$$ |  $$ |$$ |  $$ |$$ |  $$ |$$ |\$  /$$ |
+ 
+ #include "MRAC_GEOMETRIC_NA_EBCI_TD.hpp"
+ #include "attitude_commands.hpp"
++#include "signed_adaptive_update.hpp"
+ 
+ namespace _quadm_{
+ namespace _mrac_geometric_na_ebci_{
+@@ -619,27 +620,31 @@ void mrac_geometric_na_ebci::compute_rotational_control()
+                                                               cip.dead_zone_delta_rotational,
+                                                               cip.dead_zone_e0_rotational);
+ 
+-  // Adaptive laws
+-  cim.K_hat_x_rot_dot = AdaptiveLawDeadZoneEMod(-cip.Gamma_x_rot,
++  // Gradient sign follows the control term; leakage always damps the estimate.
++  // See docs/Rotational-MRAC-Section6-Audit.md for remaining matching limits.
++  cim.K_hat_x_rot_dot = signedDeadZoneEMod(cip.Gamma_x_rot,
+                                                 cim.dead_zone_value_rotational,
+                                                 cim.omega,
+                                                 e_transpose_p_b,
+                                                 cip.sigma_x_rotational,
+-                                                csm.K_hat_x_rot);
++                                                csm.K_hat_x_rot,
++                                                ParameterControlSign::Additive);
+ 
+-  cim.K_hat_r_rot_dot = AdaptiveLawDeadZoneEMod(-cip.Gamma_r_rot,
++  cim.K_hat_r_rot_dot = signedDeadZoneEMod(cip.Gamma_r_rot,
+                                                 cim.dead_zone_value_rotational,
+                                                 cim.omega_cmd,
+                                                 e_transpose_p_b,
+                                                 cip.sigma_r_rotational,
+-                                                csm.K_hat_r_rot);
++                                                csm.K_hat_r_rot,
++                                                ParameterControlSign::Additive);
+ 
+-  cim.Theta_hat_rot_dot = AdaptiveLawDeadZoneEMod(cip.Gamma_Theta_rot,
++  cim.Theta_hat_rot_dot = signedDeadZoneEMod(cip.Gamma_Theta_rot,
+                                                   cim.dead_zone_value_rotational,
+                                                   cim.augmented_inner_loop_regressor,
+                                                   e_transpose_p_b,
+                                                   cip.sigma_Theta_rotational,
+-                                                  csm.Theta_hat_rot);	
++                                                  csm.Theta_hat_rot,
++                                                ParameterControlSign::Subtractive);
+ 
+   // Projection operator - Ball
+   // Projection operator K_hat_x
+diff --git a/src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp b/src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp
+index a41b076..9a0404e 100644
+--- a/src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp
++++ b/src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp
+@@ -39,6 +39,7 @@
+ 
+ #include "MRAC_GEOMETRIC_X8.hpp"
+ #include "attitude_commands.hpp"
++#include "signed_adaptive_update.hpp"
+ 
+ namespace _x8_{
+ namespace _mrac_geometric_{
+@@ -585,27 +586,31 @@ void mrac_geometric::compute_rotational_control()
+                                                               cip.dead_zone_delta_rotational,
+                                                               cip.dead_zone_e0_rotational);
+ 
+-  // Adaptive laws
+-  cim.K_hat_x_rot_dot = AdaptiveLawDeadZoneEMod(-cip.Gamma_x_rot,
++  // Gradient sign follows the control term; leakage always damps the estimate.
++  // See docs/Rotational-MRAC-Section6-Audit.md for remaining matching limits.
++  cim.K_hat_x_rot_dot = signedDeadZoneEMod(cip.Gamma_x_rot,
+                                                 cim.dead_zone_value_rotational,
+                                                 cim.omega,
+                                                 e_transpose_p_b,
+                                                 cip.sigma_x_rotational,
+-                                                csm.K_hat_x_rot);
++                                                csm.K_hat_x_rot,
++                                                ParameterControlSign::Additive);
+ 
+-  cim.K_hat_r_rot_dot = AdaptiveLawDeadZoneEMod(-cip.Gamma_r_rot,
++  cim.K_hat_r_rot_dot = signedDeadZoneEMod(cip.Gamma_r_rot,
+                                                 cim.dead_zone_value_rotational,
+                                                 cim.omega_cmd,
+                                                 e_transpose_p_b,
+                                                 cip.sigma_r_rotational,
+-                                                csm.K_hat_r_rot);
++                                                csm.K_hat_r_rot,
++                                                ParameterControlSign::Additive);
+ 
+-  cim.Theta_hat_rot_dot = AdaptiveLawDeadZoneEMod(cip.Gamma_Theta_rot,
++  cim.Theta_hat_rot_dot = signedDeadZoneEMod(cip.Gamma_Theta_rot,
+                                                   cim.dead_zone_value_rotational,
+                                                   cim.augmented_inner_loop_regressor,
+                                                   e_transpose_p_b,
+                                                   cip.sigma_Theta_rotational,
+-                                                  csm.Theta_hat_rot);	
++                                                  csm.Theta_hat_rot,
++                                                ParameterControlSign::Subtractive);
+ 
+   // Projection operator - Ball
+   // Projection operator K_hat_x
+diff --git a/src/acsl_flight/test/run_yaw_controller_tests.py b/src/acsl_flight/test/run_yaw_controller_tests.py
+index 8e06021..6dd09a0 100644
+--- a/src/acsl_flight/test/run_yaw_controller_tests.py
++++ b/src/acsl_flight/test/run_yaw_controller_tests.py
+@@ -39,6 +39,10 @@ with tempfile.TemporaryDirectory(prefix='acsl-yaw-controllers-') as td:
+     subprocess.run(flags + ['-I'+str(inc/'utils/eigen'), '-I'+str(inc/'utils/flightstack_helpers'),
+                             str(pkg/'test/test_attitude_commands.cpp'), '-o', str(core)], check=True)
+     subprocess.run([str(core)], check=True)
++    adaptive = tmp/'adaptive_tests'
++    subprocess.run(flags + ['-I'+str(inc/'utils/eigen'), '-I'+str(inc/'utils/adaptive_laws'),
++                            str(pkg/'test/test_signed_adaptive_update.cpp'), '-o', str(adaptive)], check=True)
++    subprocess.run([str(adaptive)], check=True)
+     if a.core_only:
+         raise SystemExit(0)
+     # Only the logging base is substituted; actual controller/logger declarations remain.
+diff --git a/src/acsl_flight/test/test_controller_yaw.cpp b/src/acsl_flight/test/test_controller_yaw.cpp
+index 5e9c123..7c9b4d1 100644
+--- a/src/acsl_flight/test/test_controller_yaw.cpp
++++ b/src/acsl_flight/test/test_controller_yaw.cpp
+@@ -121,6 +121,59 @@ int main() {
+         c.compute_rotational_control();
+         require(c.cim.Xi_e.norm()<1.e-12,"weighted half-turn equilibrium");
+     }
++    // Nonzero estimates exercise leakage, which zero-initialized tests cannot see.
++    // Stay strictly inside each projection's inner ball to isolate adaptation.
++    for(int n=0;n<100;++n) {
++        c.cim.Rji=rpy(.2*d(rng),.2*d(rng),d(rng));
++        c.cim.omega<<1.+d(rng),-1.+d(rng),.8+d(rng);
++        c.csm.omega_ref.setZero();c.cim.omega_d.setZero();
++        c.cim.alpha_d<<.2,-.3,.4;c.csm.e_omega_ref_I.setZero();
++        for(int i=0;i<c.csm.K_hat_x_rot.size();++i)c.csm.K_hat_x_rot.data()[i]=.002*d(rng);
++        for(int i=0;i<c.csm.K_hat_r_rot.size();++i)c.csm.K_hat_r_rot.data()[i]=.002*d(rng);
++        for(int i=0;i<c.csm.Theta_hat_rot.size();++i)c.csm.Theta_hat_rot.data()[i]=.002*d(rng);
++        c.compute_rotational_control();
++        const Eigen::RowVector3d q=c.cim.omega_e.transpose()*c.cip.P_rot*c.cip.B_rot;
++        const double gate=c.cim.dead_zone_value_rotational;
++        require(gate>0.,"nonzero adaptation gate in leakage regression");
++        require(!c.cim.proj_op_activated_K_hat_x_rotational &&
++                !c.cim.proj_op_activated_K_hat_r_rotational &&
++                !c.cim.proj_op_activated_Theta_hat_rotational,"interior test excludes projection effects");
++        const auto residual_x=(c.cim.K_hat_x_rot_dot+gate*c.cip.Gamma_x_rot*c.cim.omega*q).eval();
++        const auto residual_r=(c.cim.K_hat_r_rot_dot+gate*c.cip.Gamma_r_rot*c.cim.omega_cmd*q).eval();
++        const auto residual_theta=(c.cim.Theta_hat_rot_dot-gate*c.cip.Gamma_Theta_rot*c.cim.augmented_inner_loop_regressor*q).eval();
++        require((residual_x+gate*c.cip.sigma_x_rotational*q.norm()*c.cip.Gamma_x_rot*c.csm.K_hat_x_rot).norm()<1.e-10,"actual Kx leakage negative");
++        require((residual_r+gate*c.cip.sigma_r_rotational*q.norm()*c.cip.Gamma_r_rot*c.csm.K_hat_r_rot).norm()<1.e-10,"actual Kr leakage negative");
++        require((residual_theta+gate*c.cip.sigma_Theta_rotational*q.norm()*c.cip.Gamma_Theta_rot*c.csm.Theta_hat_rot).norm()<1.e-10,"actual Theta leakage negative");
++        require((c.csm.Theta_hat_rot.array()*residual_theta.array()).sum()<0.,"Theta leakage shrinks estimate norm");
++        const double lo=c.cip.dead_zone_delta_rotational*c.cip.dead_zone_e0_rotational;
++        const double hi=c.cip.dead_zone_e0_rotational;
++        const double expected_gate=std::clamp((c.cim.omega_e.norm()-lo)/(hi-lo),0.,1.);
++        require(std::abs(gate-expected_gate)<1.e-14,"actual dead-zone thresholds");
++    }
++    // Section 6's rate-only ideal matching absorbs/cancels the baseline.
++    // The identity baseline block is deliberately OUTSIDE configured bounds:
++    // this is an algebraic counterexample, not a simulated reachable state.
++    c.csm.K_hat_x_rot.setZero();c.csm.K_hat_r_rot.setZero();c.csm.Theta_hat_rot.setZero();
++    c.cim.omega.setZero();c.csm.omega_ref.setZero();c.cim.omega_d.setZero();
++    c.cim.alpha_d.setZero();c.csm.e_omega_ref_I.setZero();c.cim.Rji=rpy(.2,-.3,.7);
++    c.compute_rotational_control();
++    require(c.cim.omega_e.isZero() && c.cim.Xi_e.norm()>.1,"zero rate error is not zero attitude error");
++    require(c.cim.tau_rot.norm()>.01,"nominal attitude feedback moves away from zero rate error");
++    const double outer_radius=std::sqrt(c.cip.projection_x_max_Theta_rotational+c.cip.projection_epsilon_Theta_rotational);
++    require(outer_radius<std::sqrt(3.),"identity baseline matching block excluded by configured bound");
++    c.csm.Theta_hat_rot.template topRows<3>().setIdentity();
++    c.compute_rotational_control();
++    require(c.cim.tau_rot.norm()<1.e-12,"ideal baseline cancellation removes attitude restoring torque");
++    c.csm.Theta_hat_rot.setZero();
++    // Existing stacked-ball projection can increase the parameter Lyapunov
++    // term weighted by an unknown positive diagonal input effectiveness.
++    Eigen::Matrix3d X=Eigen::Matrix3d::Zero(),ideal=Eigen::Matrix3d::Zero();
++    X(0,0)=.1;X(1,1)=1.1;ideal(0,0)=.9;
++    const Eigen::Matrix3d Lambda=Eigen::Vector3d(100.,.01,1.).asDiagonal();
++    const auto proj=_projection_operator_::_ball_::projectionMatrix(X,X,1.,1.);
++    require(ideal.squaredNorm()<1. && X.squaredNorm()>1.,"projection diagnostic uses admissible ideal");
++    const double weighted=((X-ideal).transpose()*(proj.projected_matrix-X)*Lambda).trace();
++    require(weighted>1.,"documented projection metric gap reproduced");
+ #else
+     require(c.cim.eta_rot_d.isZero(),"defined first-call zero-force fallback");
+     // Exercise actual update(), not an independently reimplemented assignment.
+diff --git a/src/acsl_flight/test/test_signed_adaptive_update.cpp b/src/acsl_flight/test/test_signed_adaptive_update.cpp
+new file mode 100644
+index 0000000..e0c3327
+--- /dev/null
++++ b/src/acsl_flight/test/test_signed_adaptive_update.cpp
+@@ -0,0 +1,45 @@
++// SPDX-License-Identifier: BSD-3-Clause
++#include "signed_adaptive_update.hpp"
++#include <Eigen/Cholesky>
++#include <random>
++#include <iostream>
++#include <stdexcept>
++using namespace Eigen;
++using namespace _adaptive_laws_;
++int main() {
++  unsigned checks=0;
++  const auto check=[&](bool ok,const char* msg){++checks;if(!ok)throw std::runtime_error(msg);};
++  try {
++    std::mt19937 rng(605);std::uniform_real_distribution<double> d(-1.,1.);
++    for(int n=0;n<1000;++n) {
++      Matrix<double,6,6> A;Matrix<double,6,3> K;Vector<double,6> phi;
++      RowVector3d q;
++      for(auto* m:{&A}) for(int i=0;i<m->size();++i)m->data()[i]=d(rng);
++      for(int i=0;i<K.size();++i)K.data()[i]=d(rng);
++      for(int i=0;i<phi.size();++i)phi(i)=d(rng);
++      for(int i=0;i<3;++i)q(i)=d(rng);
++      const Matrix<double,6,6> Gamma=A.transpose()*A+Matrix<double,6,6>::Identity();
++      const double gate=.1+.9*std::abs(d(rng)),sigma=.5;
++      for(const auto sign:{ParameterControlSign::Additive,ParameterControlSign::Subtractive}) {
++        const double control_sign=sign==ParameterControlSign::Additive?1.:-1.;
++        const auto gradient=signedDeadZoneEMod(Gamma,1.,phi,q,0.,K,sign);
++        // Cancellation in the scalar-input-effectiveness Lyapunov pairing.
++        const double state_cross=control_sign*(phi.transpose()*K*q.transpose())(0);
++        const double parameter_cross=(K.array()*Gamma.ldlt().solve(gradient).array()).sum();
++        check(std::abs(state_cross+parameter_cross)<1.e-10,"gradient cancels parameter cross term");
++        const auto leak=signedDeadZoneEMod(Gamma,gate,Vector<double,6>::Zero(),q,sigma,K,sign);
++        const double energy=(K.array()*Gamma.ldlt().solve(leak).array()).sum();
++        check(std::abs(energy+gate*sigma*q.norm()*K.squaredNorm())<1.e-10,"leakage dissipates parameter energy for either control sign");
++        check(signedDeadZoneEMod(Gamma,0.,phi,q,sigma,K,sign).isZero(),"dead zone freezes gradient and leakage");
++        check(signedDeadZoneEMod(Gamma,gate,phi,RowVector3d::Zero(),sigma,K,sign).isZero(),"zero adaptive signal freezes update");
++        const auto full=signedDeadZoneEMod(Gamma,gate,phi,q,sigma,K,sign);
++        check((full-gate*gradient-leak).norm()<1.e-10,"gate acts on complete update");
++      }
++      auto owned=signedDeadZoneEMod(2.*Gamma,gate,phi+phi,q,sigma,K+K,ParameterControlSign::Subtractive);
++      const Matrix<double,6,3> snapshot=owned;
++      K.setZero();phi.setZero();q.setZero();
++      check((owned-snapshot).isZero(),"result owns evaluated expression data");
++    }
++    std::cout<<"PASS signed adaptive update: "<<checks<<" checks\n";
++  } catch(const std::exception& e){std::cerr<<"FAIL: "<<e.what()<<"\n";return 1;}
++}

@@ -1,0 +1,19 @@
+Dependency src/acsl_flight/include/utils/eigen: 9df21dc8b4b576a7aa5c0094daa8d7e8b8be60f0
+Dependency src/acsl_flight/include/utils/json: 8c391e04fe4195d8be862c97f38cfe10e2a3472e
+g++ (Debian 14.2.0-19) 14.2.0
+Testing actual QRBP MRAC_PID; UBSan: False
+NSI=212; active scalars=208; active blocks=20
+FAIL: array size equals complete active layout
+Unwritten derivative entries=4
+FAIL: model overwrites every independent derivative entry
+FAIL: derivative coverage at 208
+FAIL: derivative coverage at 209
+FAIL: derivative coverage at 210
+FAIL: derivative coverage at 211
+FAIL: unpack consumes entire array
+FAIL: reset covers entire array
+FAIL: constant-RHS RK4 value at 208
+FAIL: constant-RHS RK4 value at 209
+FAIL: constant-RHS RK4 value at 210
+FAIL: constant-RHS RK4 value at 211
+FAIL: 1053 checks; 12 failures

@@ -1,0 +1,96 @@
+diff --git a/README.md b/README.md
+index 45ee94272cfcce03b41c56847043cc7ad6a891d1..ff913fdef69937b306e915d7db436b59e354bc42 100644
+--- a/README.md
++++ b/README.md
+@@ -44,6 +44,13 @@ This software currently offers two control solutions for the inner and outer loo
+ 1. **Continuous-Time Feedback-Linearizing Control Law** combined with a **PID (Proportional-Integral-Derivative) Control Law**.
+ 2. The above control law is augmented by a **Model Reference Adaptive Control (MRAC) System**, incorporating an aerodynamic model. The aerodynamic lift and drag forces are deduced from experimental data points of a NACA0012 airfoil. 
+ 
++The QRBP `MRAC_OBSERVER` selection uses vehicle position and velocity for
++translational feedback. A model reference adaptive observer (MRAO) and a
++two-layer MRAO run alongside the controller. Both start from the first measured
++position and velocity, use the commanded inertial force and measured velocity,
++and log their six-state estimates for comparison. Fixed command filters supply
++the desired roll and pitch rates and the desired angular accelerations.
++
+ For further details on these control architectures, refer to the following publications:
+ 
+ - M. Gramuglia, G. M. Kumar, and A. L'Afflitto, ["Two-Layer Adaptive Funnel MRAC with Applications to the Control of Multi-Rotor UAVs,"](https://doi.org/10.1109/RoMoCo60539.2024.10604361) *2024 13th International Workshop on Robot Motion and Control (RoMoCo),* Poznań, Poland, 2024, pp. 31-36.
+diff --git a/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.hpp b/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.hpp
+index a6052a3b0cee6f3b07bcd035114f7f6279fc363d..f2aca0a013216c6e3d951e73aaba60d4db8e1b1c 100644
+--- a/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.hpp
++++ b/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.hpp
+@@ -29,14 +29,9 @@
+  * For info:    Andrea L'Afflitto 
+  *              a.lafflitto@vt.edu
+  * 
+- * Description: MRAC with angular veocities for the QRBP. Inherits 
+- *              controller_base class for the basic functionality 
+- *              that is to be used for all control algorithms.
+- *              Has the implementation of an observer to estimate 
+- *              the outerloop position by measuring the velocity.
+- *              Has the implementation of an observer to differentiate
+- *              the desired euler angles to get the desired angular
+- *              rates for the inner loop control.
++ * Description: QRBP MRAC with measured translational feedback. Two parallel
++ *              adaptive observers estimate position and velocity for logging.
++ *              The inner loop uses fixed command filters.
+  * 
+  * GitHub:    https://github.com/andrealaffly/ACSL-flightstack-winged
+  **********************************************************************************************************************/
+@@ -180,7 +175,7 @@ class mrac_observer : public controller_base
+         // Function to observe the outerloop of dynamics
+         void observe_outerloop();
+ 
+-        // Function to differentiate the innerloop desired orientation commands
++        // Reserved declaration for an adaptive inner-loop command differentiator.
+         void differentiate_innerloop_cmd();
+ 
+         // Function to print to terminal
+diff --git a/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER_members.hpp b/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER_members.hpp
+index d00459aca73f3c80ce031f6398284c0b5e556b39..6990ea543d7254f2eb32d68abe513f6482f55fcd 100644
+--- a/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER_members.hpp
++++ b/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER_members.hpp
+@@ -30,7 +30,7 @@
+  *              a.lafflitto@vt.edu
+  * 
+  * Description: MRAC with angular velocities and state observer controller class members.
+- *              This file contains the members for the MRAO, 2L MRAO, MRAD, 2L MRAD.
++ *              This file contains the members for the MRAO and two-layer MRAO.
+  * 
+  * GitHub:    https://github.com/andrealaffly/ACSL-flightstack-winged
+  **********************************************************************************************************************/
+@@ -385,8 +385,8 @@ struct observer_internal_paramters
+     Eigen::Matrix<double, 3, 3> Gamma_y_observer;       // Adaptive gain matrix for the observers - Both 2L and MRAO
+     Eigen::Matrix<double, 4, 4> Gamma_Theta_observer;   // Adaptive gain matrix for the observers - Both 2L and MRAO
+     Eigen::Matrix<double, 3, 3> Gamma_g_y_observer;     // Adaptive gain matrix for the observer - Only 2L MRAO
+-    bool use_mrao;                                      // Boolean to use the mrao observed position
+-    bool use_2lmrao;                                    // Boolean to use the 2L mrao observed position
++    bool use_mrao;                                      // Reserved for future estimate feedback.
++    bool use_2lmrao;                                    // Reserved for future two-layer estimate feedback.
+     
+     double projection_x_max_K_hat_y_observer;           // Projection params
+     double projection_epsilon_K_hat_y_observer;         // Projection params
+diff --git a/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.cpp b/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.cpp
+index 0695c0794fb1bc1cc6d604f1a05df7732ed975a3..fcd396cb7189c5e5921d96b1bd9f085abf97200e 100644
+--- a/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.cpp
++++ b/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.cpp
+@@ -29,14 +29,10 @@
+  * For info:    Andrea L'Afflitto 
+  *              a.lafflitto@vt.edu
+  * 
+- * Description: MRAC with angular velocities for the QRBP. Inherts the
+- *              class controller_base for the basic functionality that 
+- *              is to be used for all control algorithms. Also has the
+- *              MRAO/2L MRAO for estimating the position from the read
+- *              translational velocity values. Also has the the logic 
+- *              for the MRAD/2L MRAD to differentiate the desired euler
+- *              angles to get the desired angular rates and thus compute
+- *              the desired angular velocities.
++ * Description: QRBP MRAC with measured translational feedback. The MRAO
++ *              and two-layer MRAO use the commanded inertial force and
++ *              measured output to advance estimates for the logger.
++ *              Fixed filters provide the inner-loop command derivatives.
+  * 
+  * GitHub:    https://github.com/andrealaffly/ACSL-flightstack-winged
+  **********************************************************************************************************************/

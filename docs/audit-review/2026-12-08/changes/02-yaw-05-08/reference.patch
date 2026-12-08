@@ -1,0 +1,1167 @@
+diff --git a/docs/Common-Frame-Initialization.md b/docs/Common-Frame-Initialization.md
+index f075e98..e1610a6 100644
+--- a/docs/Common-Frame-Initialization.md
++++ b/docs/Common-Frame-Initialization.md
+@@ -2,8 +2,9 @@
+ 
+ This implementation serves **QUADM, QRBP and X8** through the normal-flight
+ odometry and control nodes. It fixes the shared startup-heading transformation,
+-state handoff and activation gate. Controller-specific laws and gains are not
+-changed.
++state handoff and activation gate. This shared-frame change does not alter
++controller-specific laws or gains. Separate controller corrections are documented
++in [YAW-05–08 corrections](Yaw-05-08-Corrections.md).
+ 
+ ## Frame contract
+ 
+diff --git a/docs/Yaw-05-08-Corrections.md b/docs/Yaw-05-08-Corrections.md
+new file mode 100644
+index 0000000..8daf9bf
+--- /dev/null
++++ b/docs/Yaw-05-08-Corrections.md
+@@ -0,0 +1,211 @@
++# YAW-05–08: rotational feedforward and desired-attitude corrections
++
++This revision builds on the common control-frame patch for commit
++`8fabec381e4d7c99f294abab89f065e5fe0cb8ee`. It changes five geometric MRAC
++implementations and four Euler-controller implementations. No gains or build
++selections are changed. No hybrid attitude controller is introduced.
++
++## Coverage
++
++| Platform | Controllers | Corrections |
++|---|---|---|
++| QUADM | MRAC_GEOMETRIC, MRAC_GEOMETRIC_2L, MRAC_GEOMETRIC_NA_EBCI | YAW-05; YAW-06 documented/tested |
++| QRBP | MRAC_GEOMETRIC | YAW-05; YAW-06 documented/tested; aerodynamic moment subtraction retained |
++| X8 | MRAC_GEOMETRIC | YAW-05; YAW-06 documented/tested |
++| QUADM | PID | YAW-07 and YAW-08 |
++| QRBP | PID_OMEGA, MRAC_OMEGA, MRAC_OBSERVER | YAW-07 and YAW-08 |
++
++The implementations share `attitude_commands.hpp`. The geometric controllers'
++adaptive laws, gains, projection, error definitions and allocation are retained.
++The updated baseline is also passed to the existing augmented adaptive regressor.
++
++## YAW-05: torque balance and derivative convention
++
++Use the physical body-frame rigid-body equation
++
++$$
++J\dot\omega+\omega\times(J\omega)=\tau+\tau_{\rm aero}.
++$$
++
++The implementation defines $e_\omega=\omega-\omega_{\rm ref}$ and computes
++$\dot\omega_{\rm ref}$ from its reference-model differential equation. Therefore
++the nominal baseline is now
++
++$$
++\tau_{\rm base}=\omega\times(J\omega)
+++J\left[\dot\omega_{\rm ref}-K_p\Xi_e-K_d e_\omega\right]
++-\widehat\tau_{\rm aero}.
++$$
++
++For the nominal inertia, exact aerodynamic cancellation, no additional adaptive
++or EBCI input, and no saturation, substitution gives exactly
++
++$$
++\dot e_\omega=-K_p\Xi_e-K_d e_\omega.
++$$
++
++This fixes the extra multiplication of the gyroscopic torque by inertia, the
++negative acceleration sign, and the use of a desired acceleration in place of
++the derivative of the actual rate reference. In particular, at zero rates and
++zero feedback errors, a positive desired/reference yaw acceleration produces a
++positive yaw torque. With an arbitrary nonzero reference-model lag, the
++cancellation still uses its actual computed derivative.
++
++The desired angular velocity is constructed as
++
++$$
++v=\omega_d=R^{\rm T}R_d\Omega_d.
++$$
++
++Its ordinary body-component derivative is
++
++$$
++\dot v=-\omega\times v+R^{\rm T}R_d\dot\Omega_d.
++$$
++
++The existing differentiator filters **v itself**, not $\Omega_d$. Its output
++already estimates $\dot v$. The previous addition of $\omega\times v$ converted
++that estimate into a different quantity, although the reference model then used
++it as a component derivative. The correction sets `alpha_d` to the filter output
++without that addition. The member and logged column retain their names for
++compatibility; their documented meaning is now filtered $\mathrm d\omega_d/
++\mathrm dt$ in current body coordinates.
++
++Writing $z=\omega_{\rm ref}-v$ and $\dot\eta=z$, the existing component reference
++model, with $A_{\rm ref}=-K_{p,\rm ref}$ and $B_{\rm ref}=I$, becomes
++
++$$
++\dot\omega_{\rm ref}=-K_{p,\rm ref}z-K_{i,\rm ref}\eta+\widehat{\dot v},
++\qquad
++\dot z=-K_{p,\rm ref}z-K_{i,\rm ref}\eta+
++\left(\widehat{\dot v}-\dot v\right).
++$$
++
++Thus there is no artificial transport forcing when the derivative estimate is
++exact. The filter still has finite bandwidth; this is not an exact-differentiation
++claim.
++
++These are algebraic consistency results for the nominal baseline and reference
++model. They are not a new stability proof for the entire adaptive implementation.
++Its Lyapunov/matching assumptions, weighted attitude error, differentiators,
++projection limits and actuator saturation still require theorem-level and
++closed-loop validation. Keeping the regressor dimensions and gain values does
++not establish that earlier tuning or a proof automatically carries over.
++
++## YAW-06: retained large-attitude-error limitation
++
++The user selected documentation and tests of the existing smooth law, without
++an experimental hybrid redesign. For the code's diagonal attitude weights
++$G=\operatorname{diag}(a_1,a_2,a_3)$, a pure yaw error satisfies
++
++$$
++\Xi_{e,z}=(a_1+a_2)\sin(\Delta\psi).
++$$
++
++This is nonlinear feedback, not a small-angle approximation. Its magnitude
++increases up to 90 degrees and then decreases toward zero at 180 degrees.
++At exact principal-axis half turns the attitude restoring term vanishes. When
++rates, reference acceleration and other torque terms are also zero, that is an
++undesired nominal equilibrium. At nonzero rates the damping term can still act.
++
++Tests evaluate the actual controller error/torque at 0, 5, 90, 170, 179, 180,
++181, 190, 270, 355 and 360 degrees, and all three principal-axis half turns.
++They verify the limitation rather than declaring it removed. Static checks of
++this curve do not establish closed-loop recovery at 179 degrees under motor
++limits, sensor delay or adaptation.
++
++For commanded large yaw changes, use feasible smooth rate/acceleration
++references and test both directions across the wrap boundary. This patch does
++not add a reference governor or certify a particular angular envelope. An
++initial absolute heading of 180 degrees is a separate matter: the corrected
++startup-heading frame can make its initial *relative* yaw error zero.
++
++A smooth attitude controller on SO(3) cannot be assumed globally asymptotically
++stabilizing. A quaternion representation alone does not remove the topological
++obstruction. A hybrid design would require its own switching logic, analysis,
++noise handling and adaptive integration.
++
++## YAW-07: invert force using desired yaw
++
++The Euler-family controllers previously used $R^{\rm T}\mu$ from the measured
++full attitude to construct absolute desired roll and pitch. A vehicle already
++correctly pitched 20 degrees could therefore be commanded toward zero pitch.
++
++For the FRD thrust convention,
++
++$$
++\mu=-T R_z(\psi_d)R_y(\theta_d)R_x(\phi_d)e_3.
++$$
++
++Let $h=R_z(-\psi_d)\mu/T$ for $T=\|\mu\|>0$. On the chosen roll branch,
++
++$$
++\phi_d=\operatorname{atan2}\!\left(h_y,\sqrt{h_x^2+h_z^2}\right),
++\qquad
++\theta_d=\operatorname{atan2}(-h_x,-h_z).
++$$
++
++Only the requested yaw appears in this inversion. The implementation uses a
++stable norm and `hypot`, avoiding the roundoff-sensitive square root of
++$1-(\mu_y/T)^2$. `mu_tran_J` remains the measured-body force for existing logs;
++it is not redefined as a yaw-frame quantity.
++
++At thrust at or below $10^{-9}$ N, the direction is treated as undefined and the
++previous desired tilt is retained. At pure lateral force, pitch is undetermined
++and the previous pitch is retained. Desired tilt is initialized explicitly to
++zero so the first-call fallback is defined. These branches prevent division by
++zero; they do not guarantee physical flight feasibility. In particular, minimum
++motor thrust may prevent realizing a zero requested force.
++
++Finite force and yaw inputs are required. This patch does not add a complete
++nonfinite-controller-output watchdog. Euler kinematic singularities and the
++QUADM PID's incomplete finite-angle torque inversion remain separate issues;
++correct force reconstruction is not a claim of globally valid Euler control.
++
++## YAW-08: quaternion components
++
++All four affected Euler-family `update()` methods now construct
++`Eigen::Quaterniond(q0, q1, q2, q3)`, preserving the scalar-first input order.
++This replaces assignment of q1 to z followed by overwriting z with q3. Actual
++controller update-method tests verify a nontrivial quaternion, not just identity.
++Normalization/validity in the normal-flight path remains the responsibility of
++the common state-ingestion layer; the constructor does not silently change a
++caller's input.
++
++## Tests and boundaries
++
++Run the standalone mathematical tests and actual-controller tests:
++
++```bash
++python3 src/acsl_flight/test/run_yaw_controller_tests.py
++ASAN_OPTIONS=detect_leaks=0 python3 src/acsl_flight/test/run_yaw_controller_tests.py --sanitize
++```
++
++Pinned Eigen/JSON submodules and Boost headers are required. If Boost is not in
++the system include path, pass `--boost-include /path/containing/boost`.
++`--core-only` runs the independent helper tests. The helper test is also
++registered as `attitude_command_tests` in CMake's BUILD_TESTING section.
++
++The runner compiles the complete actual controller source and actual gains,
++filter/adaptation code and polynomial trajectory implementation. It temporarily
++exposes private members for tests and substitutes a no-op logging backend.
++The test-only copy of global configuration selects normal-flight trajectory
++mode by default; `--trajectory-mode lockstep` selects the actual lockstep
++trajectory instead. Repository build selections are not edited.
++
++The tests call actual update, desired-attitude and rotational-control methods;
++they are not full mission simulations and do not integrate the complete adaptive
++closed loop. They do not qualify ROS/DDS, logging, PX4, actuator hardware,
++SIL/HIL or flight. Sanitizer runs with `detect_leaks=0` check address and undefined
++behavior diagnostics, not leaks. See the delivered validation report for actual
++run outcomes.
++
++## Theory references and attribution
++
++The equations above are derived for the inspected implementation. The following
++primary sources provide context, not a proof of this repository's adaptive law:
++
++- T. Lee, M. Leok and N. H. McClamroch, *Geometric Tracking Control of a Quadrotor
++  UAV on SE(3)*, CDC 2010: [author-hosted paper](https://mleok.science/pdf/LeLeMc2010_quadrotor.pdf).
++- C. G. Mayhew, R. G. Sanfelice and A. R. Teel, *On Quaternion-Based Attitude Control
++  and the Unwinding Phenomenon*: [author-hosted preprint](https://hybrid.soe.ucsc.edu/sites/default/files/preprints/47.pdf).
+diff --git a/src/acsl_flight/CMakeLists.txt b/src/acsl_flight/CMakeLists.txt
+index 737da55..998efbb 100644
+--- a/src/acsl_flight/CMakeLists.txt
++++ b/src/acsl_flight/CMakeLists.txt
+@@ -173,6 +173,8 @@ if(BUILD_TESTING)
+     src/vehicle_class/vehicle_class.cpp)
+   target_link_libraries(control_frame_tests Threads::Threads)
+   add_test(NAME control_frame_tests COMMAND control_frame_tests)
++  add_executable(attitude_command_tests test/test_attitude_commands.cpp)
++  add_test(NAME attitude_command_tests COMMAND attitude_command_tests)
+   find_package(ament_lint_auto REQUIRED)
+   # the following line skips the linter which checks for copyrights
+   # uncomment the line when a copyright and license is not present in all source files
+diff --git a/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_members.hpp b/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_members.hpp
+index 034c17e..b798056 100644
+--- a/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_members.hpp
++++ b/src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_members.hpp
+@@ -198,7 +198,7 @@ struct controller_internal_members {
+ 
+   Matrix<double, 3, 1> omega_d_in_K;                      // Desired angular velocity in the desired frame
+   Matrix<double, 3, 1> omega_d;                           // Desired angular velocity 
+-  Matrix<double, 3, 1> alpha_d;                           // Desired angular acceleration
++  Matrix<double, 3, 1> alpha_d;                           // Filtered d(omega_d)/dt in current body coordinates (YAW-05)
+ 
+   Quaterniond q;                                          // Quaternion
+   Matrix<double, 3, 1> omega;                             // Angular velocity
+diff --git a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD_members.hpp b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD_members.hpp
+index 6261de3..716f2e5 100644
+--- a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD_members.hpp
++++ b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD_members.hpp
+@@ -204,7 +204,7 @@ struct controller_internal_members {
+ 
+   Matrix<double, 3, 1> omega_d_in_K;                      // Desired angular velocity in the desired frame
+   Matrix<double, 3, 1> omega_d;                           // Desired angular velocity 
+-  Matrix<double, 3, 1> alpha_d;                           // Desired angular acceleration
++  Matrix<double, 3, 1> alpha_d;                           // Filtered d(omega_d)/dt in current body coordinates (YAW-05)
+ 
+   Quaterniond q;                                          // Quaternion
+   Matrix<double, 3, 1> omega;                             // Angular velocity
+diff --git a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD_members.hpp b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD_members.hpp
+index 2e00536..fdc9fe5 100644
+--- a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD_members.hpp
++++ b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD_members.hpp
+@@ -221,7 +221,7 @@ struct controller_internal_members {
+ 
+   Matrix<double, 3, 1> omega_d_in_K;                      // Desired angular velocity in the desired frame
+   Matrix<double, 3, 1> omega_d;                           // Desired angular velocity 
+-  Matrix<double, 3, 1> alpha_d;                           // Desired angular acceleration
++  Matrix<double, 3, 1> alpha_d;                           // Filtered d(omega_d)/dt in current body coordinates (YAW-05)
+ 
+   Quaterniond q;                                          // Quaternion
+   Matrix<double, 3, 1> omega;                             // Angular velocity
+diff --git a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD_members.hpp b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD_members.hpp
+index 7758fcd..844522b 100644
+--- a/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD_members.hpp
++++ b/src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD_members.hpp
+@@ -213,7 +213,7 @@ struct controller_internal_members {
+ 
+   Matrix<double, 3, 1> omega_d_in_K;                      // Desired angular velocity in the desired frame
+   Matrix<double, 3, 1> omega_d;                           // Desired angular velocity 
+-  Matrix<double, 3, 1> alpha_d;                           // Desired angular acceleration
++  Matrix<double, 3, 1> alpha_d;                           // Filtered d(omega_d)/dt in current body coordinates (YAW-05)
+ 
+   Quaterniond q;                                          // Quaternion
+   Matrix<double, 3, 1> omega;                             // Angular velocity
+diff --git a/src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8_members.hpp b/src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8_members.hpp
+index 8646707..4ee1770 100644
+--- a/src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8_members.hpp
++++ b/src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8_members.hpp
+@@ -193,7 +193,7 @@ struct controller_internal_members {
+ 
+   Matrix<double, 3, 1> omega_d_in_K;                      // Desired angular velocity in the desired frame
+   Matrix<double, 3, 1> omega_d;                           // Desired angular velocity 
+-  Matrix<double, 3, 1> alpha_d;                           // Desired angular acceleration
++  Matrix<double, 3, 1> alpha_d;                           // Filtered d(omega_d)/dt in current body coordinates (YAW-05)
+ 
+   Quaterniond q;                                          // Quaternion
+   Matrix<double, 3, 1> omega;                             // Angular velocity
+diff --git a/src/acsl_flight/include/utils/flightstack_helpers/attitude_commands.hpp b/src/acsl_flight/include/utils/flightstack_helpers/attitude_commands.hpp
+new file mode 100644
+index 0000000..2414b48
+--- /dev/null
++++ b/src/acsl_flight/include/utils/flightstack_helpers/attitude_commands.hpp
+@@ -0,0 +1,54 @@
++// SPDX-License-Identifier: BSD-3-Clause
++#ifndef ACSL_ATTITUDE_COMMANDS_HPP_
++#define ACSL_ATTITUDE_COMMANDS_HPP_
++
++#include <Eigen/Dense>
++#include <cmath>
++
++namespace _attitude_commands_ {
++
++// All vectors are physical body components. The derivative is the ordinary
++// component derivative of the SAME rate reference used in the feedback error.
++inline Eigen::Vector3d bodyRateFeedforward(const Eigen::Matrix3d& inertia,
++                                         const Eigen::Vector3d& omega,
++                                         const Eigen::Vector3d& omega_ref_dot) {
++    return omega.cross(inertia * omega) + inertia * omega_ref_dot;
++}
++
++struct EulerThrustCommand {
++    double thrust;
++    double roll;
++    double pitch;
++};
++
++// Invert force = -T Rz(yaw_d) Ry(pitch_d) Rx(roll_d) e3 in gravity-aligned
++// world/control coordinates. Measured attitude is deliberately not an input.
++// Finite force/yaw inputs are required. This does not remove the Euler
++// controller's pitch singularity or establish an admissible flight envelope.
++inline EulerThrustCommand forceToEuler(const Eigen::Vector3d& force,
++                                      double yaw_d,
++                                      double previous_roll,
++                                      double previous_pitch) {
++    const double thrust = force.stableNorm();
++    const double held_roll = std::isfinite(previous_roll) ? previous_roll : 0.;
++    const double held_pitch = std::isfinite(previous_pitch) ? previous_pitch : 0.;
++    // The force direction is undefined at zero thrust. Keep the previous tilt
++    // instead of manufacturing an attitude jump or dividing by zero.
++    if (thrust <= 1.e-9) return {thrust, held_roll, held_pitch};
++
++    const Eigen::Vector3d direction = force / thrust;
++    const double c = std::cos(yaw_d), s = std::sin(yaw_d);
++    const double x = c * direction.x() + s * direction.y();
++    const double y = -s * direction.x() + c * direction.y();
++    const double z = direction.z();
++    const double horizontal_pitch_plane = std::hypot(x, z);
++    // atan2 avoids sqrt(1-r1*r1) becoming NaN from roundoff near |r1|=1.
++    const double roll = std::atan2(y, horizontal_pitch_plane);
++    // At pure lateral force, roll=+/-pi/2 and pitch is undetermined.
++    const double pitch = horizontal_pitch_plane > 1.e-12
++        ? std::atan2(-x, -z) : held_pitch;
++    return {thrust, roll, pitch};
++}
++
++} // namespace _attitude_commands_
++#endif
+diff --git a/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp b/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp
+index e929717..655264d 100644
+--- a/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp
++++ b/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp
+@@ -37,6 +37,7 @@
+  **********************************************************************************************************************/
+ 
+ #include "MRAC_GEOMETRIC.hpp"
++#include "attitude_commands.hpp"
+ 
+ namespace _qrbp_{
+ namespace _mrac_geometric_{
+@@ -564,13 +565,19 @@ void mrac_geometric::compute_u1_R_d()
+   omega_dot_d_J(1) = cip.C_filter_omega_d * csm.state_omega_y_d_filter;
+   omega_dot_d_J(2) = cip.C_filter_omega_d * csm.state_omega_z_d_filter;
+ 
+-  cim.alpha_d = omega_dot_d_J + cim.omega.cross(cim.omega_d);
++  // The filter input omega_d is already expressed in the CURRENT body frame.
++  // Its output estimates d(omega_d)/dt in those coordinates, including transport.
++  // Adding omega x omega_d here would double-count the frame conversion in the
++  // component-wise reference model below (YAW-05).
++  cim.alpha_d = omega_dot_d_J;
+ }
+ 
+ // Compute the rotational control
+ void mrac_geometric::compute_rotational_control()
+ {
+ 
++  // Smooth weighted SO(3) error: zero also at 180-degree principal-axis
++  // errors. Preserved deliberately (YAW-06); see docs/Yaw-05-08-Corrections.md.
+   // Compute the error in the attitude
+   Matrix3d I = Matrix3d::Identity();
+   Matrix<double, 3, 1> e1 = I.col(0);
+@@ -597,9 +604,11 @@ void mrac_geometric::compute_rotational_control()
+   // Compute the derivative of the refernce angular velocity
+   cim.omega_ref_dot << cip.A_ref_rot * csm.omega_ref + cip.B_ref_rot * cim.omega_cmd;
+ 
+-  // Cache the feedforward term
+-  Vector3d fft;
+-  fft = inertia_matrix_q * ( cim.omega.cross(inertia_matrix_q * cim.omega) - cim.alpha_d );
++  // J*omega_dot + omega x (J*omega) = tau (+ aerodynamic moment for QRBP).
++  // omega_e = omega - omega_ref, so cancel with +J*omega_ref_dot, not -J*alpha_d.
++  // Nominally this gives omega_e_dot = -Kp_att*Xi_e - Kd_att*omega_e.
++  const Vector3d fft = _attitude_commands_::bodyRateFeedforward(
++      inertia_matrix_q, cim.omega, cim.omega_ref_dot);
+ 
+   // Compute the baseline control input
+   cim.tau_rot_baseline << inertia_matrix_q * ( - cip.Kp_att * cim.Xi_e        // Proportional term
+diff --git a/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.cpp b/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.cpp
+index 9886672..59854ea 100644
+--- a/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.cpp
++++ b/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.cpp
+@@ -54,6 +54,7 @@ ________/\\\__________/\\\\\\\\\______/\\\\\\\\\\\\\____/\\\\\\\\\\\\\___
+ */
+ 
+ #include "MRAC_OBSERVER.hpp"
++#include "attitude_commands.hpp"
+ 
+ namespace _qrbp_{
+ namespace _mrac_observer_{
+@@ -140,6 +141,9 @@ void mrac_observer::read_params(const std::string& jsonFile) {
+ 
+ // Implementing virtual functions from controller_base
+ void mrac_observer::init() {
++    // Defined first-call fallback for zero or underdetermined thrust (YAW-07).
++    cim.eta_rot_d.setZero();
++
+     // Initial conditions for rk4 integrator
+     y.fill(0.0);
+     dy.fill(0.0);
+@@ -217,10 +221,7 @@ void mrac_observer::update(double time,
+ 	cim.omega_rot << w_x, w_y, w_z;
+ 
+ 	// Assign the quaternions
+-	cim.q.w() = q0;
+-	cim.q.z() = q1;
+-	cim.q.y() = q2;
+-	cim.q.z() = q3;
++	cim.q = Eigen::Quaterniond(q0, q1, q2, q3); // Scalar-first input (YAW-08).
+ 
+ 	// 2. Get the reference trajectory ---------------------------------------------
+ 	ud.updateUserDefinedTrajectory(time);
+@@ -481,24 +482,16 @@ void mrac_observer::compute_translational_control_in_I()
+ // Compute the orientation commands and the desired total thrust
+ void mrac_observer::compute_u1_eta_d()
+ {
+-	// Compute the virtual forces in J
+-	cim.mu_tran_J << cim.R_I_J * cim.mu_tran_I;
+-
+-	// Compute u1 - Total Thrust
+-	cim.u(0) = sqrt(  pow(cim.mu_tran_J(0), 2)
+-                    + pow(cim.mu_tran_J(1), 2)
+-                    + pow(cim.mu_tran_J(2), 2));
+-
+-	// Retrieve the desired yaw and yaw rate
+-	cim.eta_rot_d(2) = ud.getUserDefinedYaw();
+-	cim.eta_rot_rate_d(2) = ud.getUserDefinedYawRate();									
+-
+-	// Compute the desired roll
+-	double r1 = cim.mu_tran_J(1) / cim.u(0);
+-	cim.eta_rot_d(0) = atan2(r1, sqrt(1 - pow(r1,2)));
+-
+-	// Compute the desired pitch
+-	cim.eta_rot_d(1) = atan2( -cim.mu_tran_J(0), -cim.mu_tran_J(2) );
++    // Preserve the physical body-force diagnostic; it is NOT an absolute
++    // desired-attitude command. Invert force using only the DESIRED yaw.
++    cim.mu_tran_J = cim.R_I_J * cim.mu_tran_I;
++    cim.eta_rot_d(2) = ud.getUserDefinedYaw();
++    cim.eta_rot_rate_d(2) = ud.getUserDefinedYawRate();
++    const auto command = _attitude_commands_::forceToEuler(
++        cim.mu_tran_I, cim.eta_rot_d(2), cim.eta_rot_d(0), cim.eta_rot_d(1));
++    cim.u(0) = command.thrust;
++    cim.eta_rot_d(0) = command.roll;
++    cim.eta_rot_d(1) = command.pitch;
+ 
+ 	// If true, the desired roll,pitch,yaw states will follow a sine wave.
+ 	// Used to tune the inner loop reference model OFFLINE!
+diff --git a/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA.cpp b/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA.cpp
+index 705a840..930029e 100644
+--- a/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA.cpp
++++ b/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA.cpp
+@@ -49,6 +49,7 @@ ________/\\\__________/\\\\\\\\\______/\\\\\\\\\\\\\____/\\\\\\\\\\\\\___
+ */
+ 
+ #include "MRAC_OMEGA.hpp"
++#include "attitude_commands.hpp"
+ 
+ namespace _qrbp_{
+ namespace _mrac_omega_{
+@@ -136,6 +137,9 @@ void mrac_omega::read_params(const std::string& jsonFile) {
+ 
+ // Implementing virtual functions from controller_base
+ void mrac_omega::init() {
++    // Defined first-call fallback for zero or underdetermined thrust (YAW-07).
++    cim.eta_rot_d.setZero();
++
+ 	// Initial conditions for rk4 integrator
+ 	y.fill(0.0);
+ 	dy.fill(0.0);
+@@ -213,10 +217,7 @@ void mrac_omega::update(double time,
+ 	cim.omega_rot << w_x, w_y, w_z;
+ 
+ 	// Assign the quaternions
+-	cim.q.w() = q0;
+-	cim.q.z() = q1;
+-	cim.q.y() = q2;
+-	cim.q.z() = q3;
++	cim.q = Eigen::Quaterniond(q0, q1, q2, q3); // Scalar-first input (YAW-08).
+ 
+ 	// 2. Get the reference trajectory ---------------------------------------------
+ 	ud.updateUserDefinedTrajectory(time);
+@@ -479,24 +480,16 @@ void mrac_omega::compute_translational_control_in_I()
+ // Compute the orientation commands and the desired total thrust
+ void mrac_omega::compute_u1_eta_d()
+ {
+-	// Compute the virtual forces in J
+-	cim.mu_tran_J << cim.R_I_J * cim.mu_tran_I;
+-
+-	// Compute u1 - Total Thrust
+-	cim.u(0) = sqrt(  pow(cim.mu_tran_J(0), 2)
+-							 		+ pow(cim.mu_tran_J(1), 2)
+-								 	+ pow(cim.mu_tran_J(2), 2));
+-
+-	// Retrieve the desired yaw and yaw rate
+-	cim.eta_rot_d(2) = ud.getUserDefinedYaw();
+-	cim.eta_rot_rate_d(2) = ud.getUserDefinedYawRate();									
+-
+-	// Compute the desired roll
+-	double r1 = cim.mu_tran_J(1) / cim.u(0);
+-	cim.eta_rot_d(0) = atan2(r1, sqrt(1 - pow(r1,2)));
+-
+-	// Compute the desired pitch
+-	cim.eta_rot_d(1) = atan2( -cim.mu_tran_J(0), -cim.mu_tran_J(2) );
++    // Preserve the physical body-force diagnostic; it is NOT an absolute
++    // desired-attitude command. Invert force using only the DESIRED yaw.
++    cim.mu_tran_J = cim.R_I_J * cim.mu_tran_I;
++    cim.eta_rot_d(2) = ud.getUserDefinedYaw();
++    cim.eta_rot_rate_d(2) = ud.getUserDefinedYawRate();
++    const auto command = _attitude_commands_::forceToEuler(
++        cim.mu_tran_I, cim.eta_rot_d(2), cim.eta_rot_d(0), cim.eta_rot_d(1));
++    cim.u(0) = command.thrust;
++    cim.eta_rot_d(0) = command.roll;
++    cim.eta_rot_d(1) = command.pitch;
+ 
+ 	// If true, the desired roll,pitch,yaw states will follow a sine wave.
+ 	// Used to tune the inner loop reference model OFFLINE!
+diff --git a/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA.cpp b/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA.cpp
+index 3bb1f1b..77c882b 100644
+--- a/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA.cpp
++++ b/src/acsl_flight/src/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA.cpp
+@@ -49,6 +49,7 @@ ________/\\\__________/\\\\\\\\\______/\\\\\\\\\\\\\____/\\\\\\\\\\\\\___
+ */
+ 
+ #include "PID_OMEGA.hpp"
++#include "attitude_commands.hpp"
+ 
+ namespace _qrbp_{
+ namespace _pid_omega_{
+@@ -91,6 +92,9 @@ void pid_omega::read_params(const std::string& jsonFile) {
+ 
+ // Implementing virutal functions from controller_base
+ void pid_omega::init(){
++    // Defined first-call fallback for zero or underdetermined thrust (YAW-07).
++    cim.eta_rot_d.setZero();
++
+     // Fill up the Initial Conditions
+     y.fill(0.0);
+     dy.fill(0.0);
+@@ -126,10 +130,7 @@ void pid_omega::update(double time,
+     cim.omega_rot << w_x, w_y, w_z;
+ 
+     // Assign the quaternions
+-    cim.q.w() = q0;
+-    cim.q.z() = q1;
+-    cim.q.y() = q2;
+-    cim.q.z() = q3;
++    cim.q = Eigen::Quaterniond(q0, q1, q2, q3); // Scalar-first input (YAW-08).
+ 
+     // 2. Get the reference trajectory ---------------------------------------------
+     ud.updateUserDefinedTrajectory(time);
+@@ -215,24 +216,16 @@ void pid_omega::compute_translational_control_in_I()
+ // Compute the orientation commands and the desired total thrust
+ void pid_omega::compute_u1_eta_d()
+ {
+-	// Compute the virtual forces in J
+-	cim.mu_tran_J << cim.R_I_J * cim.mu_tran_I;
+-
+-	// Compute u1 - Total Thrust
+-	cim.u(0) = sqrt(  pow(cim.mu_tran_J(0), 2)
+-							 		+ pow(cim.mu_tran_J(1), 2)
+-								 	+ pow(cim.mu_tran_J(2), 2));
+-
+-	// Retrieve the desired yaw and yaw rate
+-	cim.eta_rot_d(2) = ud.getUserDefinedYaw();
+-	cim.eta_rot_rate_d(2) = ud.getUserDefinedYawRate();									
+-
+-	// Compute the desired roll
+-	double r1 = cim.mu_tran_J(1) / cim.u(0);
+-	cim.eta_rot_d(0) = atan2(r1, sqrt(1 - pow(r1,2)));
+-
+-	// Compute the desired pitch
+-	cim.eta_rot_d(1) = atan2( -cim.mu_tran_J(0), -cim.mu_tran_J(2) );
++    // Preserve the physical body-force diagnostic; it is NOT an absolute
++    // desired-attitude command. Invert force using only the DESIRED yaw.
++    cim.mu_tran_J = cim.R_I_J * cim.mu_tran_I;
++    cim.eta_rot_d(2) = ud.getUserDefinedYaw();
++    cim.eta_rot_rate_d(2) = ud.getUserDefinedYawRate();
++    const auto command = _attitude_commands_::forceToEuler(
++        cim.mu_tran_I, cim.eta_rot_d(2), cim.eta_rot_d(0), cim.eta_rot_d(1));
++    cim.u(0) = command.thrust;
++    cim.eta_rot_d(0) = command.roll;
++    cim.eta_rot_d(1) = command.pitch;
+ 
+ 	// Compute the internal state for angular rates
+ 	cim.internal_state_roll_d_filter << A_filter_roll_ref * csm.state_roll_d_filter
+diff --git a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp
+index 4a6b8cc..2034063 100644
+--- a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp
++++ b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp
+@@ -49,6 +49,7 @@ $$ $$\$$ |$$ |  $$ |$$ |  $$ |$$ |  $$ |$$ |\$  /$$ |
+ */
+ 
+ #include "MRAC_GEOMETRIC_TD.hpp"
++#include "attitude_commands.hpp"
+ 
+ namespace _quadm_{
+ namespace _mrac_geometric_{
+@@ -539,13 +540,19 @@ void mrac_geometric::compute_u1_R_d()
+   omega_dot_d_J(1) = cip.C_filter_omega_d * csm.state_omega_y_d_filter;
+   omega_dot_d_J(2) = cip.C_filter_omega_d * csm.state_omega_z_d_filter;
+ 
+-  cim.alpha_d = omega_dot_d_J + cim.omega.cross(cim.omega_d);
++  // The filter input omega_d is already expressed in the CURRENT body frame.
++  // Its output estimates d(omega_d)/dt in those coordinates, including transport.
++  // Adding omega x omega_d here would double-count the frame conversion in the
++  // component-wise reference model below (YAW-05).
++  cim.alpha_d = omega_dot_d_J;
+ }
+ 
+ // Compute the rotational control
+ void mrac_geometric::compute_rotational_control()
+ {
+ 
++  // Smooth weighted SO(3) error: zero also at 180-degree principal-axis
++  // errors. Preserved deliberately (YAW-06); see docs/Yaw-05-08-Corrections.md.
+   // Compute the error in the attitude
+   Matrix3d I = Matrix3d::Identity();
+   Matrix<double, 3, 1> e1 = I.col(0);
+@@ -572,9 +579,11 @@ void mrac_geometric::compute_rotational_control()
+   // Compute the derivative of the refernce angular velocity
+   cim.omega_ref_dot << cip.A_ref_rot * csm.omega_ref + cip.B_ref_rot * cim.omega_cmd;
+ 
+-  // Cache the feedforward term
+-  Vector3d fft;
+-  fft = inertia_matrix_q * ( cim.omega.cross(inertia_matrix_q * cim.omega) - cim.alpha_d );
++  // J*omega_dot + omega x (J*omega) = tau (+ aerodynamic moment for QRBP).
++  // omega_e = omega - omega_ref, so cancel with +J*omega_ref_dot, not -J*alpha_d.
++  // Nominally this gives omega_e_dot = -Kp_att*Xi_e - Kd_att*omega_e.
++  const Vector3d fft = _attitude_commands_::bodyRateFeedforward(
++      inertia_matrix_q, cim.omega, cim.omega_ref_dot);
+ 
+   // Compute the baseline control input
+   cim.tau_rot_baseline << inertia_matrix_q * ( - cip.Kp_att * cim.Xi_e        // Proportional term
+diff --git a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp
+index 1accf92..1f67d84 100644
+--- a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp
++++ b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp
+@@ -49,6 +49,7 @@ $$ $$\$$ |$$ |  $$ |$$ |  $$ |$$ |  $$ |$$ |\$  /$$ |
+ */
+ 
+ #include "MRAC_GEOMETRIC_2L_TD.hpp"
++#include "attitude_commands.hpp"
+ 
+ namespace _quadm_{
+ namespace _mrac_geometric_2l_{
+@@ -609,13 +610,19 @@ void mrac_geometric_2l::compute_u1_R_d()
+   omega_dot_d_J(1) = cip.C_filter_omega_d * csm.state_omega_y_d_filter;
+   omega_dot_d_J(2) = cip.C_filter_omega_d * csm.state_omega_z_d_filter;
+ 
+-  cim.alpha_d = omega_dot_d_J + cim.omega.cross(cim.omega_d);
++  // The filter input omega_d is already expressed in the CURRENT body frame.
++  // Its output estimates d(omega_d)/dt in those coordinates, including transport.
++  // Adding omega x omega_d here would double-count the frame conversion in the
++  // component-wise reference model below (YAW-05).
++  cim.alpha_d = omega_dot_d_J;
+ }
+ 
+ // Compute the rotational control
+ void mrac_geometric_2l::compute_rotational_control()
+ {
+ 
++  // Smooth weighted SO(3) error: zero also at 180-degree principal-axis
++  // errors. Preserved deliberately (YAW-06); see docs/Yaw-05-08-Corrections.md.
+   // Compute the error in the attitude
+   Matrix3d I = Matrix3d::Identity();
+   Matrix<double, 3, 1> e1 = I.col(0);
+@@ -642,9 +649,11 @@ void mrac_geometric_2l::compute_rotational_control()
+   // Compute the derivative of the refernce angular velocity
+   cim.omega_ref_dot << cip.A_ref_rot * csm.omega_ref + cip.B_ref_rot * cim.omega_cmd;
+ 
+-  // Cache the feedforward term
+-  Vector3d fft;
+-  fft = inertia_matrix_q * ( cim.omega.cross(inertia_matrix_q * cim.omega) - cim.alpha_d );
++  // J*omega_dot + omega x (J*omega) = tau (+ aerodynamic moment for QRBP).
++  // omega_e = omega - omega_ref, so cancel with +J*omega_ref_dot, not -J*alpha_d.
++  // Nominally this gives omega_e_dot = -Kp_att*Xi_e - Kd_att*omega_e.
++  const Vector3d fft = _attitude_commands_::bodyRateFeedforward(
++      inertia_matrix_q, cim.omega, cim.omega_ref_dot);
+ 
+   // Compute the baseline control input
+   cim.tau_rot_baseline << inertia_matrix_q * ( - cip.Kp_att * cim.Xi_e        // Proportional term
+diff --git a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp
+index ccacd19..3a216f8 100644
+--- a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp
++++ b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp
+@@ -49,6 +49,7 @@ $$ $$\$$ |$$ |  $$ |$$ |  $$ |$$ |  $$ |$$ |\$  /$$ |
+ */
+ 
+ #include "MRAC_GEOMETRIC_NA_EBCI_TD.hpp"
++#include "attitude_commands.hpp"
+ 
+ namespace _quadm_{
+ namespace _mrac_geometric_na_ebci_{
+@@ -562,13 +563,19 @@ void mrac_geometric_na_ebci::compute_u1_R_d()
+   omega_dot_d_J(1) = cip.C_filter_omega_d * csm.state_omega_y_d_filter;
+   omega_dot_d_J(2) = cip.C_filter_omega_d * csm.state_omega_z_d_filter;
+ 
+-  cim.alpha_d = omega_dot_d_J + cim.omega.cross(cim.omega_d);
++  // The filter input omega_d is already expressed in the CURRENT body frame.
++  // Its output estimates d(omega_d)/dt in those coordinates, including transport.
++  // Adding omega x omega_d here would double-count the frame conversion in the
++  // component-wise reference model below (YAW-05).
++  cim.alpha_d = omega_dot_d_J;
+ }
+ 
+ // Compute the rotational control
+ void mrac_geometric_na_ebci::compute_rotational_control()
+ {
+ 
++  // Smooth weighted SO(3) error: zero also at 180-degree principal-axis
++  // errors. Preserved deliberately (YAW-06); see docs/Yaw-05-08-Corrections.md.
+   // Compute the error in the attitude
+   Matrix3d I = Matrix3d::Identity();
+   Matrix<double, 3, 1> e1 = I.col(0);
+@@ -595,9 +602,11 @@ void mrac_geometric_na_ebci::compute_rotational_control()
+   // Compute the derivative of the refernce angular velocity
+   cim.omega_ref_dot << cip.A_ref_rot * csm.omega_ref + cip.B_ref_rot * cim.omega_cmd;
+ 
+-  // Cache the feedforward term
+-  Vector3d fft;
+-  fft = inertia_matrix_q * ( cim.omega.cross(inertia_matrix_q * cim.omega) - cim.alpha_d );
++  // J*omega_dot + omega x (J*omega) = tau (+ aerodynamic moment for QRBP).
++  // omega_e = omega - omega_ref, so cancel with +J*omega_ref_dot, not -J*alpha_d.
++  // Nominally this gives omega_e_dot = -Kp_att*Xi_e - Kd_att*omega_e.
++  const Vector3d fft = _attitude_commands_::bodyRateFeedforward(
++      inertia_matrix_q, cim.omega, cim.omega_ref_dot);
+ 
+   // Compute the baseline control input
+   cim.tau_rot_baseline << inertia_matrix_q * ( - cip.Kp_att * cim.Xi_e        // Proportional term
+diff --git a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/PID/PID_TD.cpp b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/PID/PID_TD.cpp
+index bd2c01d..3401c0e 100644
+--- a/src/acsl_flight/src/control/platforms/quadm/control_algorithms/PID/PID_TD.cpp
++++ b/src/acsl_flight/src/control/platforms/quadm/control_algorithms/PID/PID_TD.cpp
+@@ -49,6 +49,7 @@ $$ $$\$$ |$$ |  $$ |$$ |  $$ |$$ |  $$ |$$ |\$  /$$ |
+ */
+ 
+ #include "PID_TD.hpp"
++#include "attitude_commands.hpp"
+ 
+ namespace _quadm_{
+ namespace _pid_{
+@@ -89,6 +90,9 @@ void pid::read_params(const std::string& jsonFile) {
+ 
+ // Implementing functions from controller_base
+ void pid::init(){
++    // Defined first-call fallback for zero or underdetermined thrust (YAW-07).
++    cim.eta_rot_d.setZero();
++
+     // Fill up the Initial Condition
+     y.fill(0.0);
+     dy.fill(0.0);
+@@ -128,10 +132,7 @@ void pid::update(double time,
+     cim.omega_rot << w_x, w_y, w_z;
+ 
+     // Assign the quaternions
+-    cim.q.w() = q0;
+-    cim.q.z() = q1;
+-    cim.q.y() = q2;
+-    cim.q.z() = q3;
++    cim.q = Eigen::Quaterniond(q0, q1, q2, q3); // Scalar-first input (YAW-08).
+ 
+     // 2. Get the reference trajectory ---------------------------------------------
+     ud.updateUserDefinedTrajectory(time);
+@@ -202,21 +203,14 @@ void pid::compute_translational_control_in_I()
+ 
+ void pid::compute_u1_eta_d()
+ {
+-    // Compute the virtual forces in J
+-    cim.mu_tran_J << cim.R_I_J * cim.mu_tran_I;
+-
+-    // Compute u1 - Total Thrust
+-    cim.u(0) = sqrt(  pow(cim.mu_tran_J(0), 2)
+-                    + pow(cim.mu_tran_J(1), 2)
+-                    + pow(cim.mu_tran_J(2), 2)
+-                    );
+-
+-    // Compute the desired roll
+-    double r1 = cim.mu_tran_J(1) / cim.u(0);
+-    cim.eta_rot_d(0) = atan2(r1, sqrt(1 - pow(r1,2)));
+-
+-    // Compute the desired pitch
+-    cim.eta_rot_d(1) = atan2( -cim.mu_tran_J(0), -cim.mu_tran_J(2) );
++    // Preserve the physical body-force diagnostic; it is NOT an absolute
++    // desired-attitude command. Invert force using only the DESIRED yaw.
++    cim.mu_tran_J = cim.R_I_J * cim.mu_tran_I;
++    const auto command = _attitude_commands_::forceToEuler(
++        cim.mu_tran_I, cim.eta_rot_d(2), cim.eta_rot_d(0), cim.eta_rot_d(1));
++    cim.u(0) = command.thrust;
++    cim.eta_rot_d(0) = command.roll;
++    cim.eta_rot_d(1) = command.pitch;
+ 
+     // Compute the internal state
+     cim.internal_state_roll_d_filter << A_filter_roll_ref * csm.state_roll_d_filter
+diff --git a/src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp b/src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp
+index e62101a..dd2baf4 100644
+--- a/src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp
++++ b/src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp
+@@ -38,6 +38,7 @@
+ 
+ 
+ #include "MRAC_GEOMETRIC_X8.hpp"
++#include "attitude_commands.hpp"
+ 
+ namespace _x8_{
+ namespace _mrac_geometric_{
+@@ -528,13 +529,19 @@ void mrac_geometric::compute_u1_R_d()
+   omega_dot_d_J(1) = cip.C_filter_omega_d * csm.state_omega_y_d_filter;
+   omega_dot_d_J(2) = cip.C_filter_omega_d * csm.state_omega_z_d_filter;
+ 
+-  cim.alpha_d = omega_dot_d_J + cim.omega.cross(cim.omega_d);
++  // The filter input omega_d is already expressed in the CURRENT body frame.
++  // Its output estimates d(omega_d)/dt in those coordinates, including transport.
++  // Adding omega x omega_d here would double-count the frame conversion in the
++  // component-wise reference model below (YAW-05).
++  cim.alpha_d = omega_dot_d_J;
+ }
+ 
+ // Compute the rotational control
+ void mrac_geometric::compute_rotational_control()
+ {
+ 
++  // Smooth weighted SO(3) error: zero also at 180-degree principal-axis
++  // errors. Preserved deliberately (YAW-06); see docs/Yaw-05-08-Corrections.md.
+   // Compute the error in the attitude
+   Matrix3d I = Matrix3d::Identity();
+   Matrix<double, 3, 1> e1 = I.col(0);
+@@ -561,9 +568,11 @@ void mrac_geometric::compute_rotational_control()
+   // Compute the derivative of the refernce angular velocity
+   cim.omega_ref_dot << cip.A_ref_rot * csm.omega_ref + cip.B_ref_rot * cim.omega_cmd;
+ 
+-  // Cache the feedforward term
+-  Vector3d fft;
+-  fft = inertia_matrix_q * ( cim.omega.cross(inertia_matrix_q * cim.omega) - cim.alpha_d );
++  // J*omega_dot + omega x (J*omega) = tau (+ aerodynamic moment for QRBP).
++  // omega_e = omega - omega_ref, so cancel with +J*omega_ref_dot, not -J*alpha_d.
++  // Nominally this gives omega_e_dot = -Kp_att*Xi_e - Kd_att*omega_e.
++  const Vector3d fft = _attitude_commands_::bodyRateFeedforward(
++      inertia_matrix_q, cim.omega, cim.omega_ref_dot);
+ 
+   // Compute the baseline control input
+   cim.tau_rot_baseline << inertia_matrix_q * ( - cip.Kp_att * cim.Xi_e        // Proportional term
+diff --git a/src/acsl_flight/test/run_yaw_controller_tests.py b/src/acsl_flight/test/run_yaw_controller_tests.py
+new file mode 100644
+index 0000000..8e06021
+--- /dev/null
++++ b/src/acsl_flight/test/run_yaw_controller_tests.py
+@@ -0,0 +1,92 @@
++#!/usr/bin/env python3
++"""Compile/execute actual controller sources with logging disabled for tests.
++
++Only target-header access specifiers become public in a temporary test copy.
++Controller math, gains, filters, adaptive laws, allocation and trajectory code
++are the production code. No ROS/PX4 or logging backend is exercised.
++"""
++import argparse
++import os
++from pathlib import Path
++import re
++import subprocess
++import tempfile
++
++p = argparse.ArgumentParser(description=__doc__)
++p.add_argument('--boost-include', type=Path, help='Directory containing boost/ (optional if installed)')
++p.add_argument('--sanitize', action='store_true')
++p.add_argument('--only', default='', help='Substring of relative controller path')
++p.add_argument('--core-only', action='store_true')
++p.add_argument('--trajectory-mode', choices=['normal','lockstep'], default='normal')
++a = p.parse_args()
++pkg = Path(__file__).resolve().parents[1]
++repo = pkg.parents[1]
++inc = pkg/'include'
++sources = sorted(s for s in (pkg/'src/control/platforms').rglob('*.cpp')
++                 if 'bodyRateFeedforward(' in s.read_text() or 'forceToEuler(' in s.read_text())
++assert len(sources) == 9, 'Expected five geometric MRAC and four Euler controllers'
++flags = ['g++', '-std=c++17', '-O0', '-g0', '-Wno-deprecated-declarations', '-ffunction-sections', '-fdata-sections']
++if a.sanitize:
++    flags += ['-fsanitize=address,undefined', '-fno-omit-frame-pointer']
++includes = [inc/'utils/eigen', inc/'utils/json/include']
++includes += sorted({h.parent for h in inc.rglob('*.hpp')
++                    if not any(v in h.relative_to(inc).parts for v in ('eigen', 'json'))})
++if a.boost_include:
++    includes.insert(0, a.boost_include.resolve())
++with tempfile.TemporaryDirectory(prefix='acsl-yaw-controllers-') as td:
++    tmp = Path(td)
++    core = tmp/'math_tests'
++    subprocess.run(flags + ['-I'+str(inc/'utils/eigen'), '-I'+str(inc/'utils/flightstack_helpers'),
++                            str(pkg/'test/test_attitude_commands.cpp'), '-o', str(core)], check=True)
++    subprocess.run([str(core)], check=True)
++    if a.core_only:
++        raise SystemExit(0)
++    # Only the logging base is substituted; actual controller/logger declarations remain.
++    (tmp/'flight_log.hpp').write_text('#pragma once\nnamespace _flight_log_ { class blackbox {}; }\n')
++    config = (inc/'config/global_config.hpp').read_text()
++    config = re.sub(r'#define SIMULATION_LOCKSTEP [01]', '#define SIMULATION_LOCKSTEP '+str(int(a.trajectory_mode=='lockstep')), config)
++    (tmp/'global_config.hpp').write_text(config)
++    print('Test trajectory mode:', a.trajectory_mode, '(repository selection unchanged)', flush=True)
++    args = flags + ['-I'+str(tmp)] + ['-I'+str(i) for i in includes]
++    objects = []
++    for src in (inc/'utils/lyapunov_solver/continuous_lyapunov_equation.cpp',
++                pkg/('src/lockstep_trajectory/lockstep_trajectory.cpp' if a.trajectory_mode=='lockstep' else 'src/piecewise_polynomial_trajectory/piecewise_polynomial_trajectory.cpp')):
++        obj = tmp/(src.stem+'.o')
++        subprocess.run(args + ['-c',str(src),'-o',str(obj)],check=True)
++        objects.append(str(obj))
++    for src in sources:
++        rel = src.relative_to(pkg)
++        if a.only not in str(rel):
++            continue
++        header = inc/Path(str(rel).replace('src/','',1)).with_suffix('.hpp')
++        text = header.read_text()
++        namespaces = re.findall(r'^namespace\s+(\w+)\s*\{',text,re.M)
++        class_name = re.search(r'class\s+(\w+)\s*:\s*public controller_base',text).group(1)
++        logger_name = class_name+'_logger'
++        logger_header = header.with_name(header.stem+'_logger.hpp').read_text()
++        logger_arguments = re.search(r'\b'+logger_name+r'\((.*?)\);', logger_header, re.S).group(1)
++        qualified = '::'.join(namespaces)
++        relaxed = tmp/'test_access.hpp'
++        relaxed.write_text(re.sub(r'\bprivate\s*:', 'public:', text))
++        preamble = '#include "test_access.hpp"\n'
++        preamble += ''.join('namespace '+n+' {\n' for n in namespaces)
++        preamble += f'''{logger_name}::{logger_name}({logger_arguments}) {{}}
++void {logger_name}::logInitHeaders() {{}}
++bool {logger_name}::logInitLogging() {{ return true; }}
++void {logger_name}::logLogData() {{}}
++'''
++        preamble += '}\n'*len(namespaces)
++        preamble += f'#include "{src}"\n'
++        preamble += f'using Controller = {qualified}::{class_name};\n'
++        platform = namespaces[0]
++        preamble += f'const Eigen::Matrix3d test_inertia = {platform}::inertia_matrix_q;\n'
++        preamble += '#define GEOMETRIC '+str(int('bodyRateFeedforward(' in src.read_text()))+'\n'
++        preamble += '#define QRBP '+str(int(platform=='_qrbp_'))+'\n'
++        preamble += '#define NA_EBCI '+str(int('na_ebci' in class_name))+'\n'
++        preamble += f'#define CONTROLLER_LABEL "{rel}"\n'
++        preamble += f'#include "{pkg}/test/test_controller_yaw.cpp"\n'
++        unit = tmp/'test_unit.cpp'; unit.write_text(preamble)
++        binary = tmp/'controller_tests'
++        print('Compiling actual controller:',rel,flush=True)
++        subprocess.run(args + [str(unit)] + objects + ['-Wl,--gc-sections','-o',str(binary)],cwd=repo,check=True)
++        subprocess.run([str(binary)],cwd=repo,check=True)
+diff --git a/src/acsl_flight/test/test_attitude_commands.cpp b/src/acsl_flight/test/test_attitude_commands.cpp
+new file mode 100644
+index 0000000..23e16d7
+--- /dev/null
++++ b/src/acsl_flight/test/test_attitude_commands.cpp
+@@ -0,0 +1,59 @@
++// SPDX-License-Identifier: BSD-3-Clause
++#include "attitude_commands.hpp"
++#include <Eigen/Geometry>
++#include <random>
++#include <iostream>
++#include <stdexcept>
++#include <limits>
++using namespace Eigen;
++static unsigned checks=0;
++static void check(bool v,const char* message) { ++checks; if(!v) throw std::runtime_error(message); }
++static Matrix3d rotation(double r,double p,double y) {
++    return (AngleAxisd(y,Vector3d::UnitZ())*AngleAxisd(p,Vector3d::UnitY())*AngleAxisd(r,Vector3d::UnitX())).toRotationMatrix();
++}
++int main() {
++ try {
++    std::mt19937 rng(508); std::uniform_real_distribution<double> d(-1.,1.);
++    for(int i=0;i<2000;++i) {
++        const Vector3d omega(d(rng),d(rng),d(rng)), acceleration(d(rng),d(rng),d(rng));
++        Matrix3d a; for(int j=0;j<9;++j) a.data()[j]=d(rng);
++        const Matrix3d J=.01*(a.transpose()*a+Matrix3d::Identity());
++        const Vector3d torque=_attitude_commands_::bodyRateFeedforward(J,omega,acceleration);
++        const Vector3d recovered=J.ldlt().solve(torque-omega.cross(J*omega));
++        check((recovered-acceleration).norm()<1.e-12,"rigid-body acceleration balance");
++        const double roll=1.2*d(rng),pitch=1.2*d(rng),yaw=8.*d(rng),thrust=1.+100.*std::abs(d(rng));
++        const Vector3d force=-thrust*rotation(roll,pitch,yaw).col(2);
++        const auto c=_attitude_commands_::forceToEuler(force,yaw,0.,0.);
++        check(std::abs(c.roll-roll)<1.e-12,"roll recovered from force and desired yaw");
++        check(std::abs(c.pitch-pitch)<1.e-12,"pitch recovered from force and desired yaw");
++        check((-c.thrust*rotation(c.roll,c.pitch,yaw).col(2)-force).norm()<1.e-10,"force reconstructed");
++        const auto wrapped=_attitude_commands_::forceToEuler(force,yaw+2.*M_PI,0.,0.);
++        check(std::abs(c.roll-wrapped.roll)+std::abs(c.pitch-wrapped.pitch)<1.e-12,"yaw wrap invariant");
++    }
++    // Independent centered-difference check of the moving-body derivative.
++    for(int i=0;i<500;++i) {
++        const Matrix3d R=rotation(d(rng),d(rng),d(rng)), Rd=rotation(d(rng),d(rng),d(rng));
++        const Vector3d w(d(rng),d(rng),d(rng)), W(d(rng),d(rng),d(rng)), A(d(rng),d(rng),d(rng));
++        const auto exp=[](const Vector3d& x) -> Matrix3d { const double n=x.norm(); return n>0.?AngleAxisd(n,x/n).toRotationMatrix():Matrix3d::Identity(); };
++        const auto v=[&](double t) -> Vector3d { return (R*exp(t*w)).transpose()*(Rd*exp(t*W+.5*t*t*A))*(W+t*A); };
++        const Vector3d expected=-w.cross(R.transpose()*Rd*W)+R.transpose()*Rd*A;
++        check(((v(1.e-6)-v(-1.e-6))/(2.e-6)-expected).norm()<1.e-8,"transported-rate component derivative");
++    }
++    auto c=_attitude_commands_::forceToEuler(Vector3d::Zero(),.4,.2,-.3);
++    check(c.thrust==0.&&c.roll==.2&&c.pitch==-.3,"zero thrust holds tilt");
++    c=_attitude_commands_::forceToEuler(Vector3d(1.e-12,0,0),0.,.2,-.3);
++    check(c.roll==.2&&c.pitch==-.3&&std::isfinite(c.thrust),"near-zero force finite");
++    c=_attitude_commands_::forceToEuler(Vector3d(0.,10.,0.),0.,.2,-.3);
++    check(std::abs(c.roll-M_PI/2)<1.e-12&&c.pitch==-.3,"lateral force holds undetermined pitch");
++    c=_attitude_commands_::forceToEuler(Vector3d::Zero(),0.,std::numeric_limits<double>::quiet_NaN(),0.);
++    check(c.roll==0.,"nonfinite saved tilt fallback");
++    // The previous body-force inversion fails even at a correctly tilted state.
++    const double pitch=20.*M_PI/180.;
++    Vector3d force=-20.*rotation(0.,pitch,0.).col(2);
++    Vector3d old_body=rotation(0.,pitch,0.).transpose()*force;
++    const double old_pitch=std::atan2(-old_body.x(),-old_body.z());
++    c=_attitude_commands_::forceToEuler(force,0.,0.,0.);
++    check(std::abs(old_pitch)<1.e-12&&std::abs(c.pitch-pitch)<1.e-12,"old tilt counterexample reproduced and corrected");
++    std::cout<<"PASS attitude command math: "<<checks<<" checks\n";
++ }catch(const std::exception& e){ std::cerr<<"FAIL: "<<e.what()<<"\n";return 1; }
++}
+diff --git a/src/acsl_flight/test/test_controller_yaw.cpp b/src/acsl_flight/test/test_controller_yaw.cpp
+new file mode 100644
+index 0000000..e7e7f02
+--- /dev/null
++++ b/src/acsl_flight/test/test_controller_yaw.cpp
+@@ -0,0 +1,116 @@
++// SPDX-License-Identifier: BSD-3-Clause
++// Included by the runner after the ACTUAL controller source, with test-only
++// public access and a no-op logger. This is not a replacement controller model.
++#include <random>
++#include <iostream>
++#include <stdexcept>
++static unsigned checks=0;
++static void require(bool v,const char* m) { ++checks; if(!v) throw std::runtime_error(m); }
++static Eigen::Matrix3d rpy(double r,double p,double y) {
++ return (Eigen::AngleAxisd(y,Eigen::Vector3d::UnitZ())*Eigen::AngleAxisd(p,Eigen::Vector3d::UnitY())*Eigen::AngleAxisd(r,Eigen::Vector3d::UnitX())).toRotationMatrix();
++}
++int main() {
++ try {
++    flight_params params{};
++    params.traj_params.waypoint_times_={0.,20.};
++    params.traj_params.num_waypts=2;
++    params.traj_params.piecewise_polynomial_coefficients_=std::vector<std::vector<double>>(3,std::vector<double>(8,0.));
++    params.traj_params.piecewise_polynomial_coefficients_[2][7]=-1.;
++    params.start_time=0.;params.landing_start_time=30.;params.landing_end_time=34.;params.end_time=35.;
++    Controller c(&params,"test-no-logging");
++    c.assign_from_rk4();
++    std::mt19937 rng(508); std::uniform_real_distribution<double> d(-1.,1.);
++#if GEOMETRIC
++#if QRBP
++    c.cim.aero_states={}; c.cim.aero_coeff={};
++    c.cim.aero_dyn.inner_loop_dynamic_inv.setZero();
++#endif
++#if NA_EBCI
++    c.cip.use_ebci=false;
++#endif
++    c.csm.K_hat_x_rot.setZero(); c.csm.K_hat_r_rot.setZero(); c.csm.Theta_hat_rot.setZero();
++    // Actual desired-attitude/filter method: derivative of transported rate
++    // must be its filter output, without adding a second cross product.
++    c.cim.Rji=rpy(.2,-.3,.7); c.cim.omega<<.7,-.4,.5;
++    c.cim.mu_tran_I<<2.,-1.,-20.; c.cim.mu_tran_I_dot<<.5,-.8,.2;
++    c.cim.psi_user=.6;c.cim.psi_dot_user=.9;
++    c.csm.state_omega_x_d_filter<<.1,-.2;
++    c.csm.state_omega_y_d_filter<<.2,.3;
++    c.csm.state_omega_z_d_filter<<-.2,.4;
++    Eigen::Vector3d derivative;
++    derivative<< (c.cip.C_filter_omega_d*c.csm.state_omega_x_d_filter)(0),
++                  (c.cip.C_filter_omega_d*c.csm.state_omega_y_d_filter)(0),
++                  (c.cip.C_filter_omega_d*c.csm.state_omega_z_d_filter)(0);
++    c.compute_u1_R_d();
++    require(c.cim.omega.cross(c.cim.omega_d).norm()>.01,"transport counterexample is nontrivial");
++    require((c.cim.alpha_d-derivative).norm()<1.e-12,"filtered component derivative used exactly once");
++    for(int n=0;n<200;++n) {
++        c.cim.Rji=rpy(d(rng),d(rng),3.*d(rng));
++        c.cim.R_d=rpy(d(rng),d(rng),3.*d(rng));
++        c.cim.omega<<d(rng),d(rng),d(rng);
++        c.csm.omega_ref<<d(rng),d(rng),d(rng);
++        c.cim.omega_d<<d(rng),d(rng),d(rng);
++        c.cim.alpha_d<<d(rng),d(rng),d(rng);
++        c.csm.e_omega_ref_I<<d(rng),d(rng),d(rng);
++#if QRBP
++        c.cim.aero_dyn.inner_loop_dynamic_inv<<.01*d(rng),.01*d(rng),.01*d(rng);
++#endif
++        c.compute_rotational_control();
++        Eigen::Vector3d moment=c.cim.tau_rot_baseline;
++#if QRBP
++        moment+=c.cim.aero_dyn.inner_loop_dynamic_inv;
++#endif
++        const Eigen::Vector3d edot=test_inertia.ldlt().solve(moment-c.cim.omega.cross(test_inertia*c.cim.omega))-c.cim.omega_ref_dot;
++        require((edot+c.cip.Kp_att*c.cim.Xi_e+c.cip.Kd_att*c.cim.omega_e).norm()<1.e-9,"nominal rate-error dynamics");
++        const Eigen::Vector3d ref_error_dot=c.cim.omega_ref_dot-c.cim.alpha_d;
++        require((ref_error_dot+c.cip.Kp_omega_ref*c.cim.e_omega_ref+c.cip.Ki_omega_ref*c.csm.e_omega_ref_I).norm()<1.e-10,"reference-model component dynamics");
++        require((c.cim.augmented_inner_loop_regressor.template head<3>()-c.cim.tau_rot_baseline).norm()<1.e-12,"adaptive regressor uses corrected baseline");
++        require(c.cim.tau_rot.allFinite(),"actual rotational command finite");
++    }
++    c.cim.R_d.setIdentity();c.cim.omega.setZero();c.csm.omega_ref.setZero();
++    c.cim.omega_d.setZero();c.csm.e_omega_ref_I.setZero();c.cim.alpha_d<<0.,0.,1.;
++    c.cim.Rji.setIdentity();
++#if QRBP
++    c.cim.aero_dyn.inner_loop_dynamic_inv.setZero();
++#endif
++    c.compute_rotational_control();
++    require(std::abs(c.cim.tau_rot_baseline.z()-test_inertia(2,2))<1.e-12,"positive yaw acceleration gives positive torque");
++    c.cim.alpha_d.setZero();
++    for(double deg:{0.,5.,90.,170.,179.,180.,181.,190.,270.,355.,360.}) {
++        const double angle=deg*M_PI/180.;c.cim.Rji=rpy(0.,0.,angle);
++        c.compute_rotational_control();
++        const double expected=(c.cip.Ka_att.x()+c.cip.Ka_att.y())*std::sin(angle);
++        require(std::abs(c.cim.Xi_e.z()-expected)<1.e-12,"actual smooth yaw restoring curve");
++        if(deg==180.) require(c.cim.tau_rot_baseline.norm()<1.e-12,"YAW-06 retained: exact antipodal equilibrium");
++    }
++    // Every weighted principal-axis half turn is an undesired critical point.
++    for(int axis=0;axis<3;++axis) {
++        c.cim.Rji=Eigen::AngleAxisd(M_PI,Eigen::Vector3d::Unit(axis)).toRotationMatrix();
++        c.compute_rotational_control();
++        require(c.cim.Xi_e.norm()<1.e-12,"weighted half-turn equilibrium");
++    }
++#else
++    require(c.cim.eta_rot_d.isZero(),"defined first-call zero-force fallback");
++    // Exercise actual update(), not an independently reimplemented assignment.
++    Eigen::Quaterniond q(rpy(.2,-.3,.7));
++    c.update(0.,0.,0.,0.,0.,0.,0.,q.w(),q.x(),q.y(),q.z(),.2,-.3,.7,.1,.2,.3);
++    require((c.cim.q.coeffs()-q.coeffs()).norm()<1.e-12,"actual update preserves all quaternion components");
++    for(int n=0;n<200;++n) {
++        const double roll=.8*d(rng),pitch=.8*d(rng),yaw=3.2*d(rng),thrust=1.+50.*std::abs(d(rng));
++        c.cim.mu_tran_I=-thrust*rpy(roll,pitch,yaw).col(2);
++        c.cim.eta_rot_d(2)=yaw;c.ud.setUserDefinedYaw(yaw);
++        c.cim.R_I_J=rpy(d(rng),d(rng),d(rng)).transpose();
++        c.compute_u1_eta_d();
++        require(std::abs(c.cim.eta_rot_d.x()-roll)<1.e-12,"actual desired roll");
++        require(std::abs(c.cim.eta_rot_d.y()-pitch)<1.e-12,"actual desired pitch");
++        require(std::abs(c.cim.u(0)-thrust)<1.e-10,"actual desired thrust");
++        require((-c.cim.u(0)*rpy(c.cim.eta_rot_d.x(),c.cim.eta_rot_d.y(),yaw).col(2)-c.cim.mu_tran_I).norm()<1.e-10,"actual command reconstructs force");
++        require((c.cim.mu_tran_J-c.cim.R_I_J*c.cim.mu_tran_I).norm()<1.e-12,"body-force diagnostic keeps original frame");
++    }
++    c.cim.mu_tran_I.setZero();c.cim.eta_rot_d<<.2,-.3,0.;c.ud.setUserDefinedYaw(0.);
++    c.compute_u1_eta_d();
++    require(c.cim.u(0)==0.&&c.cim.eta_rot_d.x()==.2&&c.cim.eta_rot_d.y()==-.3,"actual zero-force fallback");
++#endif
++    std::cout<<"PASS actual controller: "<<CONTROLLER_LABEL<<"; "<<checks<<" checks\n";
++ }catch(const std::exception& e){std::cerr<<"FAIL "<<CONTROLLER_LABEL<<": "<<e.what()<<"\n";return 1;}
++}

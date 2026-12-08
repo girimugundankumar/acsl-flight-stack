@@ -1,0 +1,3 @@
+PASS incremental: clean application, 51 delivered paths byte-identical
+PASS cumulative: clean application, 104 delivered paths byte-identical
+PASS git_am: clean application, 51 delivered paths byte-identical; complete Git tree identical

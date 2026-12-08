@@ -1,0 +1,62 @@
+[
+  {
+    "controller": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp",
+    "gains": "src/acsl_flight/params/control_algorithms/qrbp/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+    "theta_inner_radius": 0.15,
+    "theta_outer_radius": 0.25,
+    "sigma_Theta": 0.5,
+    "Gamma_rot_scalar_identity": {
+      "Gamma_x_rotational": 0.1,
+      "Gamma_r_rotational": 0.001,
+      "Gamma_Theta_rotational": 0.01
+    }
+  },
+  {
+    "controller": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp",
+    "gains": "src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+    "theta_inner_radius": 0.15,
+    "theta_outer_radius": 0.25,
+    "sigma_Theta": 0.5,
+    "Gamma_rot_scalar_identity": {
+      "Gamma_x_rotational": 0.1,
+      "Gamma_r_rotational": 0.001,
+      "Gamma_Theta_rotational": 0.01
+    }
+  },
+  {
+    "controller": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp",
+    "gains": "src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_2L/gains_MRAC_GEOMETRIC_2L.json",
+    "theta_inner_radius": 0.15,
+    "theta_outer_radius": 0.25,
+    "sigma_Theta": 0.5,
+    "Gamma_rot_scalar_identity": {
+      "Gamma_x_rotational": 0.1,
+      "Gamma_r_rotational": 0.001,
+      "Gamma_Theta_rotational": 0.01
+    }
+  },
+  {
+    "controller": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp",
+    "gains": "src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_NA_EBCI/gains_MRAC_GEOMETRIC_NA_EBCI.json",
+    "theta_inner_radius": 0.15,
+    "theta_outer_radius": 0.25,
+    "sigma_Theta": 0.5,
+    "Gamma_rot_scalar_identity": {
+      "Gamma_x_rotational": 0.1,
+      "Gamma_r_rotational": 0.001,
+      "Gamma_Theta_rotational": 0.01
+    }
+  },
+  {
+    "controller": "src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp",
+    "gains": "src/acsl_flight/params/control_algorithms/x8/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+    "theta_inner_radius": 0.15,
+    "theta_outer_radius": 0.25,
+    "sigma_Theta": 0.5,
+    "Gamma_rot_scalar_identity": {
+      "Gamma_x_rotational": 0.1,
+      "Gamma_r_rotational": 0.001,
+      "Gamma_Theta_rotational": 0.01
+    }
+  }
+]

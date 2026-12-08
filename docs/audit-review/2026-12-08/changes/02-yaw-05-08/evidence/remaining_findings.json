@@ -1,0 +1,9 @@
+{
+  "YAW-13": {
+    "potential_finite_derivative": 2.772554990704279,
+    "body_gradient_dot_w": 2.7725549905242373,
+    "existing_error_dot_w": 2.1916822778006924
+  },
+  "YAW-14": "Separate backstepping feedforward expression remains unchanged",
+  "source_fixtures_verified": true
+}

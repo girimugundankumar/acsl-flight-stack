@@ -1,0 +1,30 @@
+{
+    "FlightMainParams": {
+        "arm_time": 5,
+        "min_thrust_after_arm": 0.05,
+        "start_time": 10,
+        "user_defined_trajectory_file": "takeoff_1meter.json",
+        "hover_after_trajectory_time_seconds": 10.0,
+        "mocap": true,
+        "vio": false,
+        "weatherApp": false,
+        "controller_rate": 10
+    },
+    "MotorFailureParams": {
+        "enabled": false,
+        "motor_id": 1,
+        "failure_time_after_takeoff": 17.0,
+        "total_efficiency": 0.5
+    },
+    "OdometryInitialization": {
+        "control_frame": "auto",
+        "trajectory_frame": "control",
+        "stable_window_s": 1.0,
+        "min_samples": 20,
+        "odometry_timeout_s": 0.25,
+        "max_linear_speed_m_s": 0.15,
+        "max_angular_speed_rad_s": 0.15,
+        "max_position_change_m": 0.05,
+        "max_attitude_change_rad": 0.08726646259971647
+    }
+}

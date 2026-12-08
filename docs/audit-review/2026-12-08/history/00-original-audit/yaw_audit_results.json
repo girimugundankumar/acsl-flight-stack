@@ -1,0 +1,259 @@
+{
+  "commit": "8fabec381e4d7c99f294abab89f065e5fe0cb8ee",
+  "scope": "algebraic reproductions, not compiled controller or flight validation",
+  "roll_counterexamples": [
+    {
+      "initial_heading_deg": 0,
+      "physical_rpy_deg": [
+        10.0,
+        0.0,
+        0.0
+      ],
+      "current_corrected_rpy_deg": [
+        9.999999999999998,
+        -0.0,
+        0.0
+      ],
+      "remedy_corrected_rpy_deg": [
+        9.999999999999998,
+        -0.0,
+        0.0
+      ],
+      "current_MRAC_proportional_torque_Nm": [
+        -0.43040603810398104,
+        -7.685980910258139e-05,
+        -0.000580577400989747
+      ],
+      "remedy_MRAC_proportional_torque_Nm": [
+        -0.43040603810398104,
+        -7.685980910258139e-05,
+        -0.000580577400989747
+      ]
+    },
+    {
+      "initial_heading_deg": 30,
+      "physical_rpy_deg": [
+        10.0,
+        0.0,
+        30.0
+      ],
+      "current_corrected_rpy_deg": [
+        8.682203901046169,
+        4.980925321928872,
+        0.3783481248045061
+      ],
+      "remedy_corrected_rpy_deg": [
+        10.0,
+        -0.0,
+        3.1805546814635168e-15
+      ],
+      "current_MRAC_proportional_torque_Nm": [
+        -0.37277814691993716,
+        -0.18944451612122346,
+        -0.0002870618435340726
+      ],
+      "remedy_MRAC_proportional_torque_Nm": [
+        -0.43040603810398104,
+        -7.6859809102593e-05,
+        -0.000580577400989785
+      ]
+    },
+    {
+      "initial_heading_deg": 60,
+      "physical_rpy_deg": [
+        10.0,
+        0.0,
+        60.0
+      ],
+      "current_corrected_rpy_deg": [
+        5.0383687732974956,
+        8.64916510528758,
+        0.3812551424704915
+      ],
+      "remedy_corrected_rpy_deg": [
+        10.0,
+        -7.951386703658792e-16,
+        4.656655246164682e-15
+      ],
+      "current_MRAC_proportional_torque_Nm": [
+        -0.21526482837652108,
+        -0.328050708743602,
+        -0.00012115451916166064
+      ],
+      "remedy_MRAC_proportional_torque_Nm": [
+        -0.43040603810398115,
+        -7.685980910257597e-05,
+        -0.000580577400989777
+      ]
+    },
+    {
+      "initial_heading_deg": 90,
+      "physical_rpy_deg": [
+        10.0,
+        0.0,
+        90.0
+      ],
+      "current_corrected_rpy_deg": [
+        2.243270415842542e-15,
+        10.0,
+        3.2296198641158414e-15
+      ],
+      "remedy_corrected_rpy_deg": [
+        10.000000000000002,
+        -0.0,
+        3.1805546814635148e-15
+      ],
+      "current_MRAC_proportional_torque_Nm": [
+        -7.164897458723184e-05,
+        -0.37875602029711897,
+        -0.00012731016145653515
+      ],
+      "remedy_MRAC_proportional_torque_Nm": [
+        -0.43040603810398104,
+        -7.685980910259638e-05,
+        -0.0005805774009897721
+      ]
+    },
+    {
+      "initial_heading_deg": 120,
+      "physical_rpy_deg": [
+        10.0,
+        0.0,
+        120.0
+      ],
+      "current_corrected_rpy_deg": [
+        -5.038368773297489,
+        8.64916510528758,
+        -0.3812551424704831
+      ],
+      "remedy_corrected_rpy_deg": [
+        9.999999999999998,
+        -0.0,
+        4.656655246164683e-15
+      ],
+      "current_MRAC_proportional_torque_Nm": [
+        0.2151407287122257,
+        -0.3279739620835972,
+        -9.935314880088289e-05
+      ],
+      "remedy_MRAC_proportional_torque_Nm": [
+        -0.43040603810398104,
+        -7.685980910257955e-05,
+        -0.0005805774009897891
+      ]
+    },
+    {
+      "initial_heading_deg": 180,
+      "physical_rpy_deg": [
+        10.0,
+        0.0,
+        180.0
+      ],
+      "current_corrected_rpy_deg": [
+        -9.999999999999998,
+        1.2184387829091863e-15,
+        -1.0659958070487909e-16
+      ],
+      "remedy_corrected_rpy_deg": [
+        9.999999999999998,
+        -0.0,
+        -1.4124500153760508e-30
+      ],
+      "current_MRAC_proportional_torque_Nm": [
+        0.43040603810398104,
+        7.6859809102535e-05,
+        0.0005805774009897469
+      ],
+      "remedy_MRAC_proportional_torque_Nm": [
+        -0.43040603810398104,
+        -7.685980910258139e-05,
+        -0.000580577400989747
+      ]
+    }
+  ],
+  "nonlevel_capture": {
+    "physical_rpy_deg": [
+      20,
+      10,
+      70
+    ],
+    "quaternion_implied_rpy_deg": [
+      -2.967661303362858,
+      22.080090561392012,
+      -2.3467515929489373
+    ],
+    "published_acquisition_euler_deg": [
+      -2.967661303362858,
+      22.080090561392012,
+      0.0
+    ]
+  },
+  "remedy_random_invariants_1000_cases_max_abs_norms": {
+    "body_velocity_error": 1.4067997763904868e-15,
+    "gravity_error": 2.220446049250313e-16,
+    "kinematics_error": 9.440976529270756e-16,
+    "quaternion_matrix_error": 1.3265452084971012e-15
+  },
+  "current_kinematics_max_residual": 9.338212771238654,
+  "heading_frame_position_example": {
+    "world_displacement_m": [
+      0,
+      1,
+      0
+    ],
+    "correct_local_displacement_m": [
+      1.0,
+      2.220446049250313e-16,
+      0.0
+    ]
+  },
+  "full_attitude_reset_gravity_m_s2": [
+    0.0,
+    3.3552176060248096,
+    9.21838460990976
+  ],
+  "geometric_pure_yaw_error": [
+    {
+      "yaw_error_deg": 5,
+      "Xi_z": 0.38348526808969596
+    },
+    {
+      "yaw_error_deg": 30,
+      "Xi_z": 2.1999999999999997
+    },
+    {
+      "yaw_error_deg": 90,
+      "Xi_z": 4.4
+    },
+    {
+      "yaw_error_deg": 150,
+      "Xi_z": 2.1999999999999997
+    },
+    {
+      "yaw_error_deg": 179,
+      "Xi_z": 0.07679058832404712
+    },
+    {
+      "yaw_error_deg": 180,
+      "Xi_z": 5.388445916248354e-16
+    }
+  ],
+  "positive_yaw_acceleration_feedforward_Nm": {
+    "current": [
+      -9.14e-06,
+      -2.15e-06,
+      -0.01061757
+    ],
+    "required_at_perfect_tracking": [
+      9.14e-06,
+      2.15e-06,
+      0.01061757
+    ]
+  },
+  "PID_force_inversion_deg": {
+    "already_correct_physical_pitch": 20.0,
+    "current_pitch_command": 7.64774805987667e-17,
+    "remedy_pitch_command": 19.999999999999996
+  },
+  "assertions": "PASS"
+}

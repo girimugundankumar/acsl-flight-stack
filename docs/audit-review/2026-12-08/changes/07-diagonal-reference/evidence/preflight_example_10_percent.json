@@ -1,0 +1,392 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "absolute_spectral_uncertainty_bound_kg_m2": 0.001061759284329293,
+      "additional_matched_coefficients_still_require_offline_bound": true,
+      "declared_uncertainty": {
+        "absolute_tolerance_kg_m2": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "entrywise_percent": 10.0
+      },
+      "gain_file": "/tmp/diagonal-preflight-tests-w5gautxf/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+      "gate_and_leakage_match_nominal_proof": true,
+      "inertia_gain_offset_bounds_Kx_Kr_Theta": [
+        [
+          0.04929182457042531
+        ],
+        [
+          0.001839021025866305
+        ],
+        [
+          0.006370555705975757
+        ]
+      ],
+      "inertia_lower_bound_kg_m2": 0.005334625791804408,
+      "inner_gain_offset_radii": [
+        [
+          0.24721440252745436
+        ],
+        [
+          0.007063268643641553
+        ],
+        [
+          0.1
+        ]
+      ],
+      "nominal_damping_min_kg_m2_per_s": 0.05839643247846951,
+      "nominal_inertia_kg_m2": [
+        [
+          0.00677586,
+          1.21e-06,
+          9.14e-06
+        ],
+        [
+          1.21e-06,
+          0.00639639,
+          2.15e-06
+        ],
+        [
+          9.14e-06,
+          2.15e-06,
+          0.01061757
+        ]
+      ],
+      "passed": true,
+      "platform": "quadm",
+      "reference_decay_per_s": [
+        35.0,
+        30.0,
+        5.5
+      ],
+      "remaining_Theta_budget_for_additional_matched_coefficients": 0.09362944429402426,
+      "robust_damping_lower_bound_kg_m2_per_s": 0.021234857526944255,
+      "scope": "offline inertia, reference damping and inertia-induced gain admissibility; not full-aircraft flight certification"
+    },
+    {
+      "absolute_spectral_uncertainty_bound_kg_m2": 0.001061759284329293,
+      "additional_matched_coefficients_still_require_offline_bound": true,
+      "declared_uncertainty": {
+        "absolute_tolerance_kg_m2": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "entrywise_percent": 10.0
+      },
+      "gain_file": "/tmp/diagonal-preflight-tests-w5gautxf/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_2L/gains_MRAC_GEOMETRIC_2L.json",
+      "gate_and_leakage_match_nominal_proof": true,
+      "inertia_gain_offset_bounds_Kx_Kr_Theta": [
+        [
+          0.05839676063811111
+        ],
+        [
+          0.001839021025866305
+        ],
+        [
+          0.006370555705975757
+        ]
+      ],
+      "inertia_lower_bound_kg_m2": 0.005334625791804408,
+      "inner_gain_offset_radii": [
+        [
+          0.24721440252745436
+        ],
+        [
+          0.007063268643641553
+        ],
+        [
+          0.1
+        ]
+      ],
+      "nominal_damping_min_kg_m2_per_s": 0.19189163324405092,
+      "nominal_inertia_kg_m2": [
+        [
+          0.00677586,
+          1.21e-06,
+          9.14e-06
+        ],
+        [
+          1.21e-06,
+          0.00639639,
+          2.15e-06
+        ],
+        [
+          9.14e-06,
+          2.15e-06,
+          0.01061757
+        ]
+      ],
+      "passed": true,
+      "platform": "quadm",
+      "reference_decay_per_s": [
+        35.0,
+        30.0,
+        30.0
+      ],
+      "remaining_Theta_budget_for_additional_matched_coefficients": 0.09362944429402426,
+      "robust_damping_lower_bound_kg_m2_per_s": 0.15473005829252567,
+      "scope": "offline inertia, reference damping and inertia-induced gain admissibility; not full-aircraft flight certification"
+    },
+    {
+      "absolute_spectral_uncertainty_bound_kg_m2": 0.001061759284329293,
+      "additional_matched_coefficients_still_require_offline_bound": true,
+      "declared_uncertainty": {
+        "absolute_tolerance_kg_m2": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "entrywise_percent": 10.0
+      },
+      "gain_file": "/tmp/diagonal-preflight-tests-w5gautxf/src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_NA_EBCI/gains_MRAC_GEOMETRIC_NA_EBCI.json",
+      "gate_and_leakage_match_nominal_proof": true,
+      "inertia_gain_offset_bounds_Kx_Kr_Theta": [
+        [
+          0.05839676063811111
+        ],
+        [
+          0.001839021025866305
+        ],
+        [
+          0.006370555705975757
+        ]
+      ],
+      "inertia_lower_bound_kg_m2": 0.005334625791804408,
+      "inner_gain_offset_radii": [
+        [
+          0.24721440252745436
+        ],
+        [
+          0.007063268643641553
+        ],
+        [
+          0.1
+        ]
+      ],
+      "nominal_damping_min_kg_m2_per_s": 0.19189163324405092,
+      "nominal_inertia_kg_m2": [
+        [
+          0.00677586,
+          1.21e-06,
+          9.14e-06
+        ],
+        [
+          1.21e-06,
+          0.00639639,
+          2.15e-06
+        ],
+        [
+          9.14e-06,
+          2.15e-06,
+          0.01061757
+        ]
+      ],
+      "passed": true,
+      "platform": "quadm",
+      "reference_decay_per_s": [
+        35.0,
+        30.0,
+        30.0
+      ],
+      "remaining_Theta_budget_for_additional_matched_coefficients": 0.09362944429402426,
+      "robust_damping_lower_bound_kg_m2_per_s": 0.15473005829252567,
+      "scope": "offline inertia, reference damping and inertia-induced gain admissibility; not full-aircraft flight certification"
+    },
+    {
+      "absolute_spectral_uncertainty_bound_kg_m2": 0.002759379507833322,
+      "additional_matched_coefficients_still_require_offline_bound": true,
+      "compiled_ZEDF9P": 1,
+      "declared_uncertainty": {
+        "absolute_tolerance_kg_m2": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "entrywise_percent": 10.0
+      },
+      "gain_file": "/tmp/diagonal-preflight-tests-w5gautxf/src/acsl_flight/params/control_algorithms/qrbp/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+      "gate_and_leakage_match_nominal_proof": true,
+      "inertia_gain_offset_bounds_Kx_Kr_Theta": [
+        [
+          0.023058591032399548
+        ],
+        [
+          0.004779385504931716
+        ],
+        [
+          0.01655627704699993
+        ]
+      ],
+      "inertia_lower_bound_kg_m2": 0.013479030346734108,
+      "inner_gain_offset_radii": [
+        [
+          0.12371442374015064
+        ],
+        [
+          0.01963721011748423
+        ],
+        [
+          0.1
+        ]
+      ],
+      "nominal_damping_min_kg_m2_per_s": 0.027236706812018577,
+      "nominal_inertia_kg_m2": [
+        [
+          0.02353227,
+          -1.1e-07,
+          0.0004791
+        ],
+        [
+          -1.1e-07,
+          0.01623841,
+          -1.28e-06
+        ],
+        [
+          0.0004791,
+          -1.28e-06,
+          0.02753728
+        ]
+      ],
+      "passed": true,
+      "platform": "qrbp",
+      "reference_decay_per_s": [
+        6.3,
+        5.4,
+        0.9900000000000001
+      ],
+      "remaining_Theta_budget_for_additional_matched_coefficients": 0.08344372295300008,
+      "robust_damping_lower_bound_kg_m2_per_s": 0.009852615912668648,
+      "scope": "offline inertia, reference damping and inertia-induced gain admissibility; not full-aircraft flight certification"
+    },
+    {
+      "absolute_spectral_uncertainty_bound_kg_m2": 0.0016129749334983224,
+      "additional_matched_coefficients_still_require_offline_bound": true,
+      "declared_uncertainty": {
+        "absolute_tolerance_kg_m2": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "entrywise_percent": 10.0
+      },
+      "gain_file": "/tmp/diagonal-preflight-tests-w5gautxf/src/acsl_flight/params/control_algorithms/x8/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+      "gate_and_leakage_match_nominal_proof": true,
+      "inertia_gain_offset_bounds_Kx_Kr_Theta": [
+        [
+          0.07097089707392619
+        ],
+        [
+          0.0027937545361541253
+        ],
+        [
+          0.009677849600989932
+        ]
+      ],
+      "inertia_lower_bound_kg_m2": 0.012145395488854375,
+      "inner_gain_offset_radii": [
+        [
+          0.35493243246413025
+        ],
+        [
+          0.012676158302290366
+        ],
+        [
+          0.1
+        ]
+      ],
+      "nominal_damping_min_kg_m2_per_s": 0.3327928043492287,
+      "nominal_inertia_kg_m2": [
+        [
+          0.01589049,
+          -1.17e-05,
+          0.00071388
+        ],
+        [
+          -1.17e-05,
+          0.01390128,
+          1.036e-05
+        ],
+        [
+          0.00071388,
+          1.036e-05,
+          0.01399882
+        ]
+      ],
+      "passed": true,
+      "platform": "x8",
+      "reference_decay_per_s": [
+        28.0,
+        24.0,
+        24.0
+      ],
+      "remaining_Theta_budget_for_additional_matched_coefficients": 0.09032215039901008,
+      "robust_damping_lower_bound_kg_m2_per_s": 0.2876295062112757,
+      "scope": "offline inertia, reference damping and inertia-induced gain admissibility; not full-aircraft flight certification"
+    }
+  ],
+  "test_only": "10% entrywise example in temporary copies; not a declared aircraft uncertainty bound"
+}

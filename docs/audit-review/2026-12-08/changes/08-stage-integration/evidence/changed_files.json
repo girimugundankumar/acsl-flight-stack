@@ -1,0 +1,172 @@
+[
+  {
+    "path": "docs/Control-Correction-TODO.md",
+    "sha256": "cd444706e37bcfe4aeac8101d70c6829e762a5d6e37223b59a11f6db3ef95108",
+    "bytes": 7041
+  },
+  {
+    "path": "docs/Diagonal-Reference-Preflight.md",
+    "sha256": "09fa61f3c3b0940d46518d0d40734e8889c465e6e64cb4a23e9a3c8356161e40",
+    "bytes": 8205
+  },
+  {
+    "path": "docs/Direct-Geometric-MRAC.md",
+    "sha256": "cab0e34b4776e134383d47df3b635290e2177377e82b4edff58375f3ceb80f5e",
+    "bytes": 13539
+  },
+  {
+    "path": "docs/Numerical-Integration.md",
+    "sha256": "855a9191788fce72c3b2e1e316ae69834df1964a47e6e826e5ba145da4b2cf18",
+    "bytes": 6203
+  },
+  {
+    "path": "docs/Yaw-05-08-Corrections.md",
+    "sha256": "97589d738bebfd1f237243ab60f84c90ab73e74b814b34bffe0ee46cc600a7ca",
+    "bytes": 9974
+  },
+  {
+    "path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.hpp",
+    "sha256": "8e64058d81b8e4bd054ba8b16ca6a20b13621d86d89ec43a57ea4c30b35367f3",
+    "bytes": 6758
+  },
+  {
+    "path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.hpp",
+    "sha256": "400911a20d6b58815d25a9d851a87deed2dd00cfdd70c08c70fca7d58aec3404",
+    "bytes": 8103
+  },
+  {
+    "path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA.hpp",
+    "sha256": "d75a663d18cb37dc1f43f476b6fd0e584fd6e997f8228dd269912e68c95e135e",
+    "bytes": 6787
+  },
+  {
+    "path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA.hpp",
+    "sha256": "29cf9df0a47000f45fc3c9ad36309a10248d1d1d28ac22782edab2efa9170cf2",
+    "bytes": 6857
+  },
+  {
+    "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/BACKSTEPPING_GEOMETRIC/BACKSTEPPING_GEOMETRIC_TD.hpp",
+    "sha256": "cea0ca444fc41359b23144ce6bbff461e37a66a5116f28f43f4c6d7fa626ea46",
+    "bytes": 7369
+  },
+  {
+    "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.hpp",
+    "sha256": "365e6b8e7116c9e65d65e905e121f089da89e14ce282350625d45513204dccf6",
+    "bytes": 7329
+  },
+  {
+    "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.hpp",
+    "sha256": "63844f39a092fcf3f75a1d7cb658932684ddc90237f0522da041eaa6c191e239",
+    "bytes": 7378
+  },
+  {
+    "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.hpp",
+    "sha256": "d4430f1cea5ab7797519bd7a431c860c361cb0d9e4e5a1b7fd81b6389b2e5743",
+    "bytes": 7453
+  },
+  {
+    "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD.hpp",
+    "sha256": "1e15ab1a8b5d2e4fff9f79d01288854b9be20ffe2eeff8d2b3a5a2d33b165075",
+    "bytes": 9404
+  },
+  {
+    "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/NMPC_HYBRID/NMPC_HYBRID_TD.hpp",
+    "sha256": "0a320345cc87d817dffab340f5203339891fb6d39f987fb7981736c9d06ead22",
+    "bytes": 15338
+  },
+  {
+    "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/PID/PID_TD.hpp",
+    "sha256": "af427b4c979457ec0f38c05bfbc8005a80d1b384c694e256f8c911b3a4a6e0ff",
+    "bytes": 6491
+  },
+  {
+    "path": "src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.hpp",
+    "sha256": "011b06657ad2530664cc793616c66e111968fd7e7d2711d50fa40ab42b809dc0",
+    "bytes": 6769
+  },
+  {
+    "path": "src/acsl_flight/include/utils/flightstack_helpers/helper_functions.hpp",
+    "sha256": "1dfb4725aaaca24612237773c8d743f292df02c2e3789a20083880c1d89643f6",
+    "bytes": 28181
+  },
+  {
+    "path": "src/acsl_flight/include/utils/flightstack_helpers/integration_stage.hpp",
+    "sha256": "8dd87ea06bfe8650780306491758d5b0c24a379c11bbc507e7f7419a103aaddf",
+    "bytes": 1123
+  },
+  {
+    "path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp",
+    "sha256": "135253d54fb18541509b1725cd36b7887b6dda7da64a661e3e549fc5c7f6e63c",
+    "bytes": 40971
+  },
+  {
+    "path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.cpp",
+    "sha256": "057cb56d4d436d74acee47dd6860fe4846a3e04b9d10373bf69f6d4b9b834d09",
+    "bytes": 38573
+  },
+  {
+    "path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA.cpp",
+    "sha256": "90f4a62c67b0a3d4de61ed147bec545ab4b09803673a7770f066c4b1e3898947",
+    "bytes": 37172
+  },
+  {
+    "path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA.cpp",
+    "sha256": "2460f19b655c3d01e84f4c1dc8f00230a989242a6f236a450ec7e0d4b2e86a72",
+    "bytes": 16663
+  },
+  {
+    "path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/BACKSTEPPING_GEOMETRIC/BACKSTEPPING_GEOMETRIC_TD.cpp",
+    "sha256": "60b7cdb0b5aa230a9802676d9cd435c71c0faaf69c02fedfa07482379ad3c7a7",
+    "bytes": 32614
+  },
+  {
+    "path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp",
+    "sha256": "89e6f28183cfacb43dbd8e2b173ee4e9b472c33026403e9cacdbec4a7844920a",
+    "bytes": 37725
+  },
+  {
+    "path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp",
+    "sha256": "074498b6d195a46aa6c28133071df5451814bb88b823e760991b70a83e44cbae",
+    "bytes": 41593
+  },
+  {
+    "path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp",
+    "sha256": "250a264437e2d820db035d75a31a2ca806501641f62ccecc361d5fb9dd914ab3",
+    "bytes": 39565
+  },
+  {
+    "path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD.cpp",
+    "sha256": "b8377679c329da84c924c437851fd34a7a1088e558bed81a19d318061faf11fd",
+    "bytes": 26272
+  },
+  {
+    "path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/NMPC_HYBRID/NMPC_HYBRID_TD.cpp",
+    "sha256": "48e7ab7c4467eb8c871986d303829ef266e70855b63686afb39572453765e68f",
+    "bytes": 74719
+  },
+  {
+    "path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/PID/PID_TD.cpp",
+    "sha256": "0764fc11ac56d7bbdfb0e9e9e7dbf745e7007b9a9a9620ddfb7f43d92031db63",
+    "bytes": 14378
+  },
+  {
+    "path": "src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp",
+    "sha256": "8646ca31565aca44ffb29cb03a7ef6826840049f8a94ac72f2ba64507e2843a4",
+    "bytes": 37499
+  },
+  {
+    "path": "src/acsl_flight/test/run_integration_tests.py",
+    "sha256": "28cf2f91623fe23d0fa00f2bfc599c95b857c4190a298cca0045a66fe8711f33",
+    "bytes": 7994
+  },
+  {
+    "path": "src/acsl_flight/test/test_controller_integration.cpp",
+    "sha256": "b670d531f6db2157e70f924c3ad2567df43ece6a1dcd0ded58b85895713a05c3",
+    "bytes": 7314
+  },
+  {
+    "path": "src/acsl_flight/test/test_controller_yaw.cpp",
+    "sha256": "4f166addab61c22238b2a3700929d65424dbc85bdf6a03a71c148b5907f2d790",
+    "bytes": 21443
+  }
+]

@@ -1,0 +1,741 @@
+{
+  "issue": "YAW-04",
+  "repository": "andrealaffly/ACSL-flightstack-winged",
+  "upstream_base": "8fabec381e4d7c99f294abab89f065e5fe0cb8ee",
+  "prior_delivery_local_commit": "bf4f529a7ba2374c07ba2af94564676c099db2e1",
+  "delivery_commit": "ed0c3cc2a276a49de5be16a1cc067adc3e62edbf",
+  "delivery_tree": "5e79161ec54fce54f4ae78326900df403fb44fd7",
+  "note": "Local delivery commits; no GitHub push performed. No remote publication is implied.",
+  "incremental_file_count": 51,
+  "cumulative_file_count": 104,
+  "files": [
+    {
+      "path": "docs/Attitude-Reference-MRAC.md",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "32688bfcf63b0d6530557c6f51d2fa72ae234d885f78730c79be0d116b48c56c",
+      "delivered_sha256": "32688bfcf63b0d6530557c6f51d2fa72ae234d885f78730c79be0d116b48c56c"
+    },
+    {
+      "path": "docs/Common-Frame-Initialization.md",
+      "changed_in_yaw04": true,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "004b72b9e4e9a5ff2616145255d42cd08a60e033644c2f0b8d5af7423baa5c36",
+      "delivered_sha256": "e43d895790c0d2619151ed67dd25cb671cc45952cd80992dff5f529f2bc64c68"
+    },
+    {
+      "path": "docs/Control-Correction-TODO.md",
+      "changed_in_yaw04": true,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "cd444706e37bcfe4aeac8101d70c6829e762a5d6e37223b59a11f6db3ef95108",
+      "delivered_sha256": "b571e3ad7cb7de706f7f8e145befc8ccb4fab259fd34999a7dda8727e33ee4d6"
+    },
+    {
+      "path": "docs/Diagonal-Reference-Preflight.md",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "09fa61f3c3b0940d46518d0d40734e8889c465e6e64cb4a23e9a3c8356161e40",
+      "delivered_sha256": "09fa61f3c3b0940d46518d0d40734e8889c465e6e64cb4a23e9a3c8356161e40"
+    },
+    {
+      "path": "docs/Direct-Geometric-MRAC.md",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "cab0e34b4776e134383d47df3b635290e2177377e82b4edff58375f3ceb80f5e",
+      "delivered_sha256": "cab0e34b4776e134383d47df3b635290e2177377e82b4edff58375f3ceb80f5e"
+    },
+    {
+      "path": "docs/Numerical-Integration.md",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "855a9191788fce72c3b2e1e316ae69834df1964a47e6e826e5ba145da4b2cf18",
+      "delivered_sha256": "855a9191788fce72c3b2e1e316ae69834df1964a47e6e826e5ba145da4b2cf18"
+    },
+    {
+      "path": "docs/Rotational-MRAC-Section6-Audit.md",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "c7b35e7a8407333a3f0d2a41063686e930a089d3bca9794004334fbd0a0322de",
+      "delivered_sha256": "c7b35e7a8407333a3f0d2a41063686e930a089d3bca9794004334fbd0a0322de"
+    },
+    {
+      "path": "docs/Yaw-04-Controller-Initialization.md",
+      "changed_in_yaw04": true,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": null,
+      "delivered_sha256": "8d7cf6c7b7b38eda417e0b70ebdcdb1543e377b9682da564028aefaf0b3befc1"
+    },
+    {
+      "path": "docs/Yaw-05-08-Corrections.md",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "97589d738bebfd1f237243ab60f84c90ab73e74b814b34bffe0ee46cc600a7ca",
+      "delivered_sha256": "97589d738bebfd1f237243ab60f84c90ab73e74b814b34bffe0ee46cc600a7ca"
+    },
+    {
+      "path": "docs/Yaw-13-Body-Gradient.md",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "ac2458232fd3758f66e0f6ea924d1dd8ff039a309f3aa3bcd9b39e002a9e7012",
+      "delivered_sha256": "ac2458232fd3758f66e0f6ea924d1dd8ff039a309f3aa3bcd9b39e002a9e7012"
+    },
+    {
+      "path": "docs/audits/YAW-04/Change-Inventory.md",
+      "changed_in_yaw04": true,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": null,
+      "delivered_sha256": "94c20acc8df6ae0d2ff535d9125193aa4a83c93d54c1a659bdaca5e18e7f11e9"
+    },
+    {
+      "path": "docs/audits/YAW-04/Issue-Register.md",
+      "changed_in_yaw04": true,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": null,
+      "delivered_sha256": "d9330830f21e729325427bdd185334df6c9cc0918d904364afe1c4ac71ba4103"
+    },
+    {
+      "path": "docs/audits/YAW-04/Validation.md",
+      "changed_in_yaw04": true,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": null,
+      "delivered_sha256": "ee5aadff16036cb795566134c36d638f19dad2a3e7daf791cdc915f8c25a1233"
+    },
+    {
+      "path": "src/acsl_flight/CMakeLists.txt",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "5642e646127932b9a8d0439b208f1906716bac16bde73458f1ac9a69a2110073",
+      "prior_delivery_sha256": "db4e60fca84a93f0670bc942636b17869105f6e28b75b354a9b20a40852ca296",
+      "delivered_sha256": "db4e60fca84a93f0670bc942636b17869105f6e28b75b354a9b20a40852ca296"
+    },
+    {
+      "path": "src/acsl_flight/include/control/control.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "c37e3c33b10f3df754b21277f9956719249a0e4e87d38ebc306a312c006a22ec",
+      "prior_delivery_sha256": "10d3d5df29e2392f8dbc30db382270d68c745175d296cf843ded7b2ff89f99f7",
+      "delivered_sha256": "10d3d5df29e2392f8dbc30db382270d68c745175d296cf843ded7b2ff89f99f7"
+    },
+    {
+      "path": "src/acsl_flight/include/control/flight_activation.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "13469a37fb7714834de40d59ab8f3cdcbe4c6e56d49be6d2d0963d6aa08b9c41",
+      "delivered_sha256": "13469a37fb7714834de40d59ab8f3cdcbe4c6e56d49be6d2d0963d6aa08b9c41"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/qrbp/aerodynamics/aero_qrbp.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "a1a8a67ef0bf61a1561beff6024245c2d234755c30c3d77df85845f524122aeb",
+      "prior_delivery_sha256": "a1a8a67ef0bf61a1561beff6024245c2d234755c30c3d77df85845f524122aeb",
+      "delivered_sha256": "d4e74108f77f65ac86b277028628ad8994454d0284f718034b67d9f5b572344e"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "dc9f4e66a741b9930bef4264102b1201c8ff82a47e8d22a24110abbf87f027f3",
+      "prior_delivery_sha256": "8e64058d81b8e4bd054ba8b16ca6a20b13621d86d89ec43a57ea4c30b35367f3",
+      "delivered_sha256": "a868ceb27eafbfa423c300ba923fe86defb6f51cee4cb6a083f4adb5a657bbbd"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_members.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "4012c2298facb560cce2ab8ee117832b48e07317752f3a9d6258c80f3a4f07c9",
+      "prior_delivery_sha256": "32a1ffb9ca0bf9da8ce7feb571c3f090cb4f6708cb3d9fb1d91a52ec114b0862",
+      "delivered_sha256": "0c1102c12053337b22e11d8b9e772487dbaa0e0a6ea2b1ff1723435816a7ad5f"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "60a10d36eda5cc5586c78194cff20c87a4ef9815fdb028f27970460f7f34d8c9",
+      "prior_delivery_sha256": "400911a20d6b58815d25a9d851a87deed2dd00cfdd70c08c70fca7d58aec3404",
+      "delivered_sha256": "8e890115b5ffb5653e627650fe3063395553100ff365b5a8ad2316b5253e263f"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER_members.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "b3680e83a94c79d04e5ed51ac79e021360c216f70ccc8668fae262c7102f88e4",
+      "prior_delivery_sha256": "b3680e83a94c79d04e5ed51ac79e021360c216f70ccc8668fae262c7102f88e4",
+      "delivered_sha256": "a621ad3d419cc045906a162f51291d25639a2f77748088460e04ef6d3ab70e80"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "0a9d981d5365cfb6fdd9a463f96f1c78fff42e1214ad78da72845b2dcea9afe0",
+      "prior_delivery_sha256": "d75a663d18cb37dc1f43f476b6fd0e584fd6e997f8228dd269912e68c95e135e",
+      "delivered_sha256": "7c842a54315c7244a3df2cf03f187102eeb4c7c0c76024cd3542275841cdefc1"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA_members.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "d3f31b6f6dccc31143a7685a23ff2e1b9a9192306b1c346b7bd5813b3c66ee8e",
+      "prior_delivery_sha256": "d3f31b6f6dccc31143a7685a23ff2e1b9a9192306b1c346b7bd5813b3c66ee8e",
+      "delivered_sha256": "9efbe03451319458087bb84a0182a7cd2864a862e8829f7a443b52bfe206123e"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "a4d72476478b60ed2b06e9d40f230ea97ac041c355e6bc6df7b2e042288e9315",
+      "prior_delivery_sha256": "29cf9df0a47000f45fc3c9ad36309a10248d1d1d28ac22782edab2efa9170cf2",
+      "delivered_sha256": "9f3315501453655f749536835656fdaa2872cfa5efbd38096ea79f2d73d5c835"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA_members.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "eb06a636cf9936a4cafb63e8c145378de5349f34d8e015dbbcad743d7a5e9d7c",
+      "prior_delivery_sha256": "eb06a636cf9936a4cafb63e8c145378de5349f34d8e015dbbcad743d7a5e9d7c",
+      "delivered_sha256": "e2adcf644f95cfe0a0ffe5419bf550419d2ad51eaa7f5bb73d20951921d08b04"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/BACKSTEPPING_GEOMETRIC/BACKSTEPPING_GEOMETRIC_TD.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "ce18198a9f7d7c0389e99bbdb3b95972b796c1e5e4ea6dc737eee96a4b2e7666",
+      "prior_delivery_sha256": "cea0ca444fc41359b23144ce6bbff461e37a66a5116f28f43f4c6d7fa626ea46",
+      "delivered_sha256": "aa22bac13304fba09f3b0cd1964667f5d0c0b9f58d594db5c49f44d8ee404457"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/BACKSTEPPING_GEOMETRIC/BACKSTEPPING_GEOMETRIC_TD_members.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "4d348a86eb2f751d47b234f3b79d487644cd0845fe5dbc4bfb303408ceb92132",
+      "prior_delivery_sha256": "4d348a86eb2f751d47b234f3b79d487644cd0845fe5dbc4bfb303408ceb92132",
+      "delivered_sha256": "8d5e012c57dbbf559c12a4ab8e145002d73d6fb2d084a81c07166e538431b822"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "d74ae45b391ea2ee03f4a75bd84c6e07326ed424f146756071671cb8312d5848",
+      "prior_delivery_sha256": "365e6b8e7116c9e65d65e905e121f089da89e14ce282350625d45513204dccf6",
+      "delivered_sha256": "763ed9ae560c3e12870b7e0b3a94bf1e09f0654e4e6224d8ad34d1b3c27e4082"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD_members.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "9110c3c9007ba36caae2a4bea736124c43f5c4d648df722185b832db533a0e34",
+      "prior_delivery_sha256": "886a65c5aec00f4949e6f457c980d0fb9a4f2275837ac599c65d673e3b105333",
+      "delivered_sha256": "11c54dcf963b61a815c52786fed1b757d15aa41585d6976134e91c64b1c6d377"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "50c91389331ccfa800c439fc4b2bb44308d3b6028731dc7d36c9829fcf732169",
+      "prior_delivery_sha256": "63844f39a092fcf3f75a1d7cb658932684ddc90237f0522da041eaa6c191e239",
+      "delivered_sha256": "15b536a91d4dd1ad468696d4d6eec7037cca7a0e17c48aaaed2fd40ce70f7a4f"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD_members.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "4c2ed0fd1f9d90bd26f521d1880fee07d6c7441f2d7b9d9ad2deeeecaa80b78d",
+      "prior_delivery_sha256": "d1860323fc84595a15a028d9254e0bd05661a43b147af64d7ea7da0ac6afcf39",
+      "delivered_sha256": "78eb21efbaa261e8842511011c891969efe3aa9d87732743474fa92b29edb0a7"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "c3d5ec9fae11ba808455b51ace55e9b1b859d328953c3097bf855b31c546d5fb",
+      "prior_delivery_sha256": "d4430f1cea5ab7797519bd7a431c860c361cb0d9e4e5a1b7fd81b6389b2e5743",
+      "delivered_sha256": "bf71df5e4cd93764bd8e41f9d39cec02e6ce4001a859ed9d9ae2edfb638665dc"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD_members.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "fbc0f0cf31441954607f89eedcf05aed9efda9044b666635f024f2708cc1cb61",
+      "prior_delivery_sha256": "db57da198bd94a0487aae58e32c51cbbcdbc60b09dee6c9a1c3d4ee6a52f4458",
+      "delivered_sha256": "a5429ec909ca1743cf80294d4043f3b62749b3e766ddf8df1c587936a5b550af"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "9f8d95ddcd1585d8079894f3bcd226953b616fee6151730240b59859df8263b1",
+      "prior_delivery_sha256": "1e15ab1a8b5d2e4fff9f79d01288854b9be20ffe2eeff8d2b3a5a2d33b165075",
+      "delivered_sha256": "a927cc19ae8f4b73c7918edc4b5fa61df04a51d76c8ae96366cf98ac92f5a14a"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD_members.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "6aba155470b4ffa63c2d2e5c5b9c0471cf9ad74e48b7995b4c9b1aa892a4af68",
+      "prior_delivery_sha256": "6aba155470b4ffa63c2d2e5c5b9c0471cf9ad74e48b7995b4c9b1aa892a4af68",
+      "delivered_sha256": "579b2a3d81fd254f1b0620edb03bc0c6b2f49a304c7a482f05ffc51c45ba23fe"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/NMPC_HYBRID/NMPC_HYBRID_TD.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "b51f8c8800eb6cb7271de52c1882175a1628a4069d1ea038e86e85a07f1b85ff",
+      "prior_delivery_sha256": "0a320345cc87d817dffab340f5203339891fb6d39f987fb7981736c9d06ead22",
+      "delivered_sha256": "12c2505471c805343756b1bdc023c7bf9e89d2fb7cf398794db173bc74314d71"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/NMPC_HYBRID/NMPC_HYBRID_TD_members.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "b28666a4f316bbebe4994bee4cddb5c4e034c7cfc31f66abb2a93cdf3ab0e44d",
+      "prior_delivery_sha256": "b28666a4f316bbebe4994bee4cddb5c4e034c7cfc31f66abb2a93cdf3ab0e44d",
+      "delivered_sha256": "e698f7f031075a06eb73685cc3aebff5698b5824f5d1a85da3fb4f1db452e3d6"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/PID/PID_TD.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "5e3d96ee1b5fdf43e906270b6301923271b63904cbb04a576775ae081f1b01a8",
+      "prior_delivery_sha256": "af427b4c979457ec0f38c05bfbc8005a80d1b384c694e256f8c911b3a4a6e0ff",
+      "delivered_sha256": "bb2d50d70d15d8b63ca3c0b72a7041f5211307bff40bac285e7ee9908f9fc6ae"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/quadm/control_algorithms/PID/PID_TD_members.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "e8e812af86198e2122c3a6d5625c0a8d1ac85c2b7070afd756e40b5b1dea1b60",
+      "prior_delivery_sha256": "e8e812af86198e2122c3a6d5625c0a8d1ac85c2b7070afd756e40b5b1dea1b60",
+      "delivered_sha256": "c2c3e0a5da2ca650a33b6a9e433cdb5e705f29a9421b5fca3acd96ec87fa4d75"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "ea044745922df8084276d47e14d127f2b7f3ea6fd7ef0bf140031b0812ac6514",
+      "prior_delivery_sha256": "011b06657ad2530664cc793616c66e111968fd7e7d2711d50fa40ab42b809dc0",
+      "delivered_sha256": "7ebee79bb3021ff9a4ee3b6ebd73bced62b491df66b0895985eabba4b2852d79"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8_members.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "53566a1c28dbf5e1acbc66cab6f78821a5c4e87647e17c3afbd8d65662aec81a",
+      "prior_delivery_sha256": "33605de7463f83d71d8d5cf7019a00c59774f192178378f7e7cad06633c4d97e",
+      "delivered_sha256": "66bb4876cf1779b1315201254ee0aa19182735017f6ebb683ae5418e14502258"
+    },
+    {
+      "path": "src/acsl_flight/include/flight_params/flight_params.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "7072ceaaf8640a7a91d37e492370ca589bb15b08c06e67dcd32886a1e5c6a823",
+      "prior_delivery_sha256": "4367d2b39d5be803fc8fa8626b23b74a7c599fbf1ba59a4ca806ab30c8dd318c",
+      "delivered_sha256": "4367d2b39d5be803fc8fa8626b23b74a7c599fbf1ba59a4ca806ab30c8dd318c"
+    },
+    {
+      "path": "src/acsl_flight/include/read_pix/control_frame.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "58de05225c190346b9b5bd371be7c14d8da170a4204defd92264742239eda848",
+      "delivered_sha256": "58de05225c190346b9b5bd371be7c14d8da170a4204defd92264742239eda848"
+    },
+    {
+      "path": "src/acsl_flight/include/read_pix/read_pix.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "2e96425aafea2bf303fe56e3af41919ff85790e303fa3abba8f4957f0f865180",
+      "prior_delivery_sha256": "a9bbd4528bbfbb2aae63ad8d64cff02690b9e29755e514ec464611ccea0d75aa",
+      "delivered_sha256": "a9bbd4528bbfbb2aae63ad8d64cff02690b9e29755e514ec464611ccea0d75aa"
+    },
+    {
+      "path": "src/acsl_flight/include/utils/adaptive_laws/adaptive_laws.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "24fe4bad9b5428f8ee4e9e5822e8d268e456491989e0914890be6f501f1ea036",
+      "prior_delivery_sha256": "6513c7a4bd509c9aef5ba225ca350288fd4480fa994e10cad8381d830db75be6",
+      "delivered_sha256": "6513c7a4bd509c9aef5ba225ca350288fd4480fa994e10cad8381d830db75be6"
+    },
+    {
+      "path": "src/acsl_flight/include/utils/adaptive_laws/signed_adaptive_update.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "047d7a62a25afa7b8da0ef4888edfa9c27c8990f35d99b21b0655a218a4760b6",
+      "delivered_sha256": "047d7a62a25afa7b8da0ef4888edfa9c27c8990f35d99b21b0655a218a4760b6"
+    },
+    {
+      "path": "src/acsl_flight/include/utils/control_algorithm_base/control_algorithm_base.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "106cb48e08f9e4fd37e6f02dd2d3bd1cb9568c54c6e31045fd302a65acb13b28",
+      "prior_delivery_sha256": "106cb48e08f9e4fd37e6f02dd2d3bd1cb9568c54c6e31045fd302a65acb13b28",
+      "delivered_sha256": "0e598e19145cac066e019bd1f02cb60c697b5b83f0ab79138cd394f4949ff921"
+    },
+    {
+      "path": "src/acsl_flight/include/utils/control_algorithm_base/controller_initialization.hpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": null,
+      "delivered_sha256": "899bdf823a1f9d946be072b22e738c28f29f51df24c98dce0b2a424488fd6ea4"
+    },
+    {
+      "path": "src/acsl_flight/include/utils/flightstack_helpers/attitude_commands.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "14b7bd2162af3ec91ed449ab0eed04450e4a693a79e5667980244faa1df9f004",
+      "delivered_sha256": "14b7bd2162af3ec91ed449ab0eed04450e4a693a79e5667980244faa1df9f004"
+    },
+    {
+      "path": "src/acsl_flight/include/utils/flightstack_helpers/direct_geometric_mrac.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "739ee6403aceb225a73b2e676fb1f0784a27a759726d38b9c83ec58ade068ccd",
+      "delivered_sha256": "739ee6403aceb225a73b2e676fb1f0784a27a759726d38b9c83ec58ade068ccd"
+    },
+    {
+      "path": "src/acsl_flight/include/utils/flightstack_helpers/helper_functions.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "4e2219c188b6f03f992242d662b20a2270fa4143f5ba09aa482ca68a9d538f5d",
+      "prior_delivery_sha256": "1dfb4725aaaca24612237773c8d743f292df02c2e3789a20083880c1d89643f6",
+      "delivered_sha256": "1dfb4725aaaca24612237773c8d743f292df02c2e3789a20083880c1d89643f6"
+    },
+    {
+      "path": "src/acsl_flight/include/utils/flightstack_helpers/integration_stage.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "8dd87ea06bfe8650780306491758d5b0c24a379c11bbc507e7f7419a103aaddf",
+      "delivered_sha256": "8dd87ea06bfe8650780306491758d5b0c24a379c11bbc507e7f7419a103aaddf"
+    },
+    {
+      "path": "src/acsl_flight/include/vehicle_class/vehicle_class.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "85b0445653e8aeb5ca23a8cbcf73b8955ebeed8319993aa6b3a0becdc5dac72c",
+      "prior_delivery_sha256": "b7579f546c8817f910a943e0c27ea887cdac98fdf7c59f820ad7ba6b325cdd70",
+      "delivered_sha256": "b7579f546c8817f910a943e0c27ea887cdac98fdf7c59f820ad7ba6b325cdd70"
+    },
+    {
+      "path": "src/acsl_flight/params/control_algorithms/qrbp/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "9ba369d1176b8baa1eb339f1624f536fb5560aa99d076dc6c75a053d0c6c63fd",
+      "prior_delivery_sha256": "f2fe6b1b96d34e3a7fe5b093e4d8544502812ef82ac6ed58b7759ea71295c756",
+      "delivered_sha256": "f2fe6b1b96d34e3a7fe5b093e4d8544502812ef82ac6ed58b7759ea71295c756"
+    },
+    {
+      "path": "src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "2b169fc5875221ebfb0e72fc0335a6b2d278b88425abf7fde39ac08a8a6fc9dd",
+      "prior_delivery_sha256": "b0526c18cef1cb5ed264424b8d56d210477cf8d876deb2470e47f38d282b3f33",
+      "delivered_sha256": "b0526c18cef1cb5ed264424b8d56d210477cf8d876deb2470e47f38d282b3f33"
+    },
+    {
+      "path": "src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_2L/gains_MRAC_GEOMETRIC_2L.json",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "f6c7198b6cf5dd6e7c0cbd49a55309c33cacc01614fb8d228fdb28e5ecc7f1cf",
+      "prior_delivery_sha256": "2b2950e153b84dac156f41110a8286a4963511d9b5914390c6773cbd3dc42087",
+      "delivered_sha256": "2b2950e153b84dac156f41110a8286a4963511d9b5914390c6773cbd3dc42087"
+    },
+    {
+      "path": "src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_NA_EBCI/gains_MRAC_GEOMETRIC_NA_EBCI.json",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "7dc9065bbd4b43f60d7daeae875f94aad01331a01ef3115214c5747990411a88",
+      "prior_delivery_sha256": "94e905cdd3422ba8f77ae10e15e0cc5b711ee77be77761513419d1082de7946d",
+      "delivered_sha256": "94e905cdd3422ba8f77ae10e15e0cc5b711ee77be77761513419d1082de7946d"
+    },
+    {
+      "path": "src/acsl_flight/params/control_algorithms/x8/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "f4131b9c8ae4438654ab31704fd97c32bf9e28e47f7f5d2f88ba5e01c9d07a67",
+      "prior_delivery_sha256": "749c1d061551eea05c0e0c9a05a200a5d5df27d1ddb942f3caff9af83f00c983",
+      "delivered_sha256": "749c1d061551eea05c0e0c9a05a200a5d5df27d1ddb942f3caff9af83f00c983"
+    },
+    {
+      "path": "src/acsl_flight/params/flight_params/flight_main_params.json",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "6640c96f084796b62d5845971ecbba0a899a674fcbb0eacb2dfdcf5ff9e7ce6e",
+      "prior_delivery_sha256": "7b6b58ebbbda013bb333b5d7887240cb58d365073f26f9cf9984dbd8734c6539",
+      "delivered_sha256": "7b6b58ebbbda013bb333b5d7887240cb58d365073f26f9cf9984dbd8734c6539"
+    },
+    {
+      "path": "src/acsl_flight/src/control/control.cpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "2ec135dd4a53fd881cbe1242a8263a0df39874549750595885dcab461e9f4efe",
+      "prior_delivery_sha256": "b83b888ae914525254d6bcd8015d2cc670b375996a18c2851d413edaf6d96324",
+      "delivered_sha256": "2a73893062383d462e81c9c94bda8be5da966b5e6d2d04ea92173d462851ba11"
+    },
+    {
+      "path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "c3b0f9a689674af0c06cc8f6d5054a15dadfa6463a12b1cc070749fee99f4b1d",
+      "prior_delivery_sha256": "135253d54fb18541509b1725cd36b7887b6dda7da64a661e3e549fc5c7f6e63c",
+      "delivered_sha256": "4a9e65175cc4b0ff56cf4d997da19dfe6910d88d1cc1ef5a0d5f9fd6095e0ab4"
+    },
+    {
+      "path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_logger.cpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "ab318580307a6eb6cf9b376fe7153069851508aad7ec5ef8f5a43747ff8927cd",
+      "prior_delivery_sha256": "ec4c5081dd27fe49a7cc09889082124c55dcbaedda1a43f855c33f9eebbcc16f",
+      "delivered_sha256": "ec4c5081dd27fe49a7cc09889082124c55dcbaedda1a43f855c33f9eebbcc16f"
+    },
+    {
+      "path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.cpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "358131de03c875236fac311da74b4cd003716f1a695b91748b41b04957d2d460",
+      "prior_delivery_sha256": "057cb56d4d436d74acee47dd6860fe4846a3e04b9d10373bf69f6d4b9b834d09",
+      "delivered_sha256": "000435dd7c7324ac70bd06b519e8838dfd80b1b927f0888d080244fa65334058"
+    },
+    {
+      "path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA.cpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "bb20b56c8075cfda716f5b1cf2f82cb7c339abf2baaa7915ba07740f0d329923",
+      "prior_delivery_sha256": "90f4a62c67b0a3d4de61ed147bec545ab4b09803673a7770f066c4b1e3898947",
+      "delivered_sha256": "0a763cb3bfd0cc1def26cef573f0c7788ad7ac18295c60096c609d8cffc8d414"
+    },
+    {
+      "path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA.cpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "f2ef9df77fc508a2ea0053d7ad6e595aabcd57394601dedebb096546ae9df75d",
+      "prior_delivery_sha256": "2460f19b655c3d01e84f4c1dc8f00230a989242a6f236a450ec7e0d4b2e86a72",
+      "delivered_sha256": "0cbe4070f82944f0344faac716848da3c61d203b1cb51ece1c232044b1924d6d"
+    },
+    {
+      "path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/BACKSTEPPING_GEOMETRIC/BACKSTEPPING_GEOMETRIC_TD.cpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "f6abcf6b593f784c7dc00076de454e623950e443246b046f599a6c5def7e66d2",
+      "prior_delivery_sha256": "60b7cdb0b5aa230a9802676d9cd435c71c0faaf69c02fedfa07482379ad3c7a7",
+      "delivered_sha256": "0b80e503b87fdf1ee91b16a28828df4eaa198fd62bd1eb5802ccf4e0b52e4d19"
+    },
+    {
+      "path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "c8bfb3b3fb511ce9a952e5554a1691dc0a0fb54e50bb80d978b28b0e4f60532b",
+      "prior_delivery_sha256": "89e6f28183cfacb43dbd8e2b173ee4e9b472c33026403e9cacdbec4a7844920a",
+      "delivered_sha256": "9ce082738f5e6ab3571be95304f468c877b84ac4adc9c063b011aa70d2ecc200"
+    },
+    {
+      "path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD_logger.cpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "746b80584a7246ade377d5e5d81e76b89c0d4861613d342874b7f845c3888624",
+      "prior_delivery_sha256": "3dd8cbee236577d1c146dfe659d0ed09f87c08b26d25423c842bdf8007c52cc5",
+      "delivered_sha256": "3dd8cbee236577d1c146dfe659d0ed09f87c08b26d25423c842bdf8007c52cc5"
+    },
+    {
+      "path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "489b9d0c918d480ff0ccf8036487fbf98f8b060cb76b7e93a89e306b3e462f46",
+      "prior_delivery_sha256": "074498b6d195a46aa6c28133071df5451814bb88b823e760991b70a83e44cbae",
+      "delivered_sha256": "b0b4ad9b00a77dd080633fd2cfdf455bc731dddebdf6f5bd73589cd06e086f9d"
+    },
+    {
+      "path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD_logger.cpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "45c09ddfbf32bb7f89cca94dc206bb002f44067b18952e2908bc8dd821d9fb1f",
+      "prior_delivery_sha256": "00538ea0b45d517bcec68ab6a56749559b37e91ebd43bfe9c827a4f14506a051",
+      "delivered_sha256": "00538ea0b45d517bcec68ab6a56749559b37e91ebd43bfe9c827a4f14506a051"
+    },
+    {
+      "path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "1ff279ad7c2aa8270de78eced6a8f267f90bd23cf912134cd85cfa2b48c220aa",
+      "prior_delivery_sha256": "250a264437e2d820db035d75a31a2ca806501641f62ccecc361d5fb9dd914ab3",
+      "delivered_sha256": "e13cf1202e6b00e52891dd76f66fdf0f5e7882a0bc1fcec50ec091fc9a3b5440"
+    },
+    {
+      "path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD_logger.cpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "70b5cae9089dd9599d89ba7cc5068ae088383fa54243f74f0f4a243def64e181",
+      "prior_delivery_sha256": "5ff24f7c1fa3ac9d37f1f70fab77a99b7299518b768eed14c119c3775407f33f",
+      "delivered_sha256": "5ff24f7c1fa3ac9d37f1f70fab77a99b7299518b768eed14c119c3775407f33f"
+    },
+    {
+      "path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD.cpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "7a4dec46957f83a594eaa619a6c5e7684f7421c3e3b8e909ab03e7bf9bd6ebf3",
+      "prior_delivery_sha256": "b8377679c329da84c924c437851fd34a7a1088e558bed81a19d318061faf11fd",
+      "delivered_sha256": "a0d97dd1555b8f4265ce695eb457d4d158af9ca417bbd0e57d03628d09179bed"
+    },
+    {
+      "path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/NMPC_HYBRID/NMPC_HYBRID_TD.cpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "299772885fb63a8b6c5e3594cf433e61b745015bd21494b05f1d88c717428aee",
+      "prior_delivery_sha256": "48e7ab7c4467eb8c871986d303829ef266e70855b63686afb39572453765e68f",
+      "delivered_sha256": "2c790b3a5ed0305b88cd11d1acf1a3f0a756ac494ce7456f761ed1c422aa6408"
+    },
+    {
+      "path": "src/acsl_flight/src/control/platforms/quadm/control_algorithms/PID/PID_TD.cpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "96d4521c7b947b505e79e54498d1b822f4fa82aec2141d3c697593ec1ea375f4",
+      "prior_delivery_sha256": "0764fc11ac56d7bbdfb0e9e9e7dbf745e7007b9a9a9620ddfb7f43d92031db63",
+      "delivered_sha256": "3e5881169e1ab337d87da83b06fb7886927aa5298b1c4f8bc630b75b5d563a56"
+    },
+    {
+      "path": "src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "ba0934d7aa53dce83e1b7fb503597497cfb47f6573fc4c1028c8536fa208edaa",
+      "prior_delivery_sha256": "8646ca31565aca44ffb29cb03a7ef6826840049f8a94ac72f2ba64507e2843a4",
+      "delivered_sha256": "754d5d066aa8ce7cdc27a4582b3bdcd5dbc2309b74608c4ecf293f92b2ebca19"
+    },
+    {
+      "path": "src/acsl_flight/src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8_logger.cpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "2f7a68873b4bc76bbeb45190f14bb7e2ff7e08b4140656f1f20e8bd45d8be208",
+      "prior_delivery_sha256": "92c3112549c6855afd0476d11a930405cef53d36206971fd0f659bd1fc1be948",
+      "delivered_sha256": "92c3112549c6855afd0476d11a930405cef53d36206971fd0f659bd1fc1be948"
+    },
+    {
+      "path": "src/acsl_flight/src/flight_params/flight_params.cpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "6bccb82b72eb4bc06433118a32d3e753fca2b1e283100e8fd9db6dba874a69b1",
+      "prior_delivery_sha256": "68150ec10545e69e637bc18387be3cf4a24bcb925f0cc570f58adf42e8df0a68",
+      "delivered_sha256": "68150ec10545e69e637bc18387be3cf4a24bcb925f0cc570f58adf42e8df0a68"
+    },
+    {
+      "path": "src/acsl_flight/src/lockstep/lockstep_node.cpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": "09907059335ef8f7f0bba324ecbafe687a8a30c06758c6a6a963617c0a54acb3",
+      "prior_delivery_sha256": "09907059335ef8f7f0bba324ecbafe687a8a30c06758c6a6a963617c0a54acb3",
+      "delivered_sha256": "3bb4381cdee8cd692bb06524955ccc483eb20f431cf8697f327c8768dea620cd"
+    },
+    {
+      "path": "src/acsl_flight/src/read_pix/read_pix.cpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "011b72582ffbc50f72d3326f975da080796aafbf81605415e5e161e3d2538d42",
+      "prior_delivery_sha256": "72b22d15096489f941a1b6342bfb82339de96cbf9a7973f1a40712be4d976559",
+      "delivered_sha256": "72b22d15096489f941a1b6342bfb82339de96cbf9a7973f1a40712be4d976559"
+    },
+    {
+      "path": "src/acsl_flight/src/vehicle_class/vehicle_class.cpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": "26a81e1eef80927a2c9c52f55489d70d092d3b28f96904c7f2ea1e482b50294c",
+      "prior_delivery_sha256": "4b4caa29d10a768f0e0ada3a5451646f1933134702f96ac60666980ca6ba25e4",
+      "delivered_sha256": "4b4caa29d10a768f0e0ada3a5451646f1933134702f96ac60666980ca6ba25e4"
+    },
+    {
+      "path": "src/acsl_flight/test/check_direct_mrac_preflight.py",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "421670eb0656a65f002104bf998f3c8643ddd1a49c4bf2b38af9fd35bfe69890",
+      "delivered_sha256": "421670eb0656a65f002104bf998f3c8643ddd1a49c4bf2b38af9fd35bfe69890"
+    },
+    {
+      "path": "src/acsl_flight/test/preflight_direct_mrac.cpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "5abab816f8201efa0b3b6817636a87d2a5480bba332990aa704801deb283964d",
+      "delivered_sha256": "5abab816f8201efa0b3b6817636a87d2a5480bba332990aa704801deb283964d"
+    },
+    {
+      "path": "src/acsl_flight/test/run_attitude_reference_simulation.py",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "d60515d1160af781a9a0478f2ca91c5133eacd91e0111261c1391d3a86916a42",
+      "delivered_sha256": "d60515d1160af781a9a0478f2ca91c5133eacd91e0111261c1391d3a86916a42"
+    },
+    {
+      "path": "src/acsl_flight/test/run_common_frame_tests.py",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "51e865192dd4a1120a17bdc83ab4fc6b8f6aa18fe0808abbba9b1c4bbb178bc3",
+      "delivered_sha256": "51e865192dd4a1120a17bdc83ab4fc6b8f6aa18fe0808abbba9b1c4bbb178bc3"
+    },
+    {
+      "path": "src/acsl_flight/test/run_integration_tests.py",
+      "changed_in_yaw04": true,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "28cf2f91623fe23d0fa00f2bfc599c95b857c4190a298cca0045a66fe8711f33",
+      "delivered_sha256": "26adf38281d655168faf4ab26ae5cd2acb1a9a9521d64f50c13904c5b576bef8"
+    },
+    {
+      "path": "src/acsl_flight/test/run_yaw_controller_tests.py",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "a25cb3c24ef0c7db56e671256a5c96af20bf52e4ab0c52c970500f468abf4c50",
+      "delivered_sha256": "a25cb3c24ef0c7db56e671256a5c96af20bf52e4ab0c52c970500f468abf4c50"
+    },
+    {
+      "path": "src/acsl_flight/test/simulate_attitude_reference.cpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "75d2cdb5fc08977e3164dc11d79d43470ca5665db07706c1ed16ac512cbcbecc",
+      "delivered_sha256": "75d2cdb5fc08977e3164dc11d79d43470ca5665db07706c1ed16ac512cbcbecc"
+    },
+    {
+      "path": "src/acsl_flight/test/stubs/control_config.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "33e534f1e886f1fc692ebfbd6eb5db71731687bc72c2fea7e9ba62d9b4ca5fca",
+      "delivered_sha256": "33e534f1e886f1fc692ebfbd6eb5db71731687bc72c2fea7e9ba62d9b4ca5fca"
+    },
+    {
+      "path": "src/acsl_flight/test/stubs/px4_msgs/msg/actuator_motors.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "690d7db3a27da791ef69bfa2167efa88fbf9615b9b8a367bc62afa457c905556",
+      "delivered_sha256": "690d7db3a27da791ef69bfa2167efa88fbf9615b9b8a367bc62afa457c905556"
+    },
+    {
+      "path": "src/acsl_flight/test/stubs/px4_msgs/msg/offboard_control_mode.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "79df49b36cfcb06d775f5da18102ab4e8cb01869130f4df21a7c642dd6eb7cf4",
+      "delivered_sha256": "79df49b36cfcb06d775f5da18102ab4e8cb01869130f4df21a7c642dd6eb7cf4"
+    },
+    {
+      "path": "src/acsl_flight/test/stubs/px4_msgs/msg/vehicle_command.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "43dc97476f483eb895843745c9cf59af2de45f87cbebdb18663277e188e96c0a",
+      "delivered_sha256": "43dc97476f483eb895843745c9cf59af2de45f87cbebdb18663277e188e96c0a"
+    },
+    {
+      "path": "src/acsl_flight/test/stubs/px4_msgs/msg/vehicle_control_mode.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "01c5d1ce9951671e0843ecf29410f1412ac7fb4823fc906a724fb142fe0ae48d",
+      "delivered_sha256": "01c5d1ce9951671e0843ecf29410f1412ac7fb4823fc906a724fb142fe0ae48d"
+    },
+    {
+      "path": "src/acsl_flight/test/stubs/px4_msgs/msg/vehicle_odometry.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "ece63bb8198c31ef43bfab5a3a33a377ec412be10687ed43173fa7e736aad0e3",
+      "delivered_sha256": "ece63bb8198c31ef43bfab5a3a33a377ec412be10687ed43173fa7e736aad0e3"
+    },
+    {
+      "path": "src/acsl_flight/test/stubs/rclcpp/rclcpp.hpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "14924a0f89c0e250f2e4c6fb31c42b8eaab48f9e86a9931eaa757ccf4cf11456",
+      "delivered_sha256": "14924a0f89c0e250f2e4c6fb31c42b8eaab48f9e86a9931eaa757ccf4cf11456"
+    },
+    {
+      "path": "src/acsl_flight/test/test_attitude_commands.cpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "d800248155984d8415852a25ada1c1956cadb60f22aea9f379681e83f0498d75",
+      "delivered_sha256": "d800248155984d8415852a25ada1c1956cadb60f22aea9f379681e83f0498d75"
+    },
+    {
+      "path": "src/acsl_flight/test/test_attitude_reference_mrac.cpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "6ebdcbbddd3e784f14b9076edc948ba5be2b78d301163a5b9bd0ce99125aebda",
+      "delivered_sha256": "6ebdcbbddd3e784f14b9076edc948ba5be2b78d301163a5b9bd0ce99125aebda"
+    },
+    {
+      "path": "src/acsl_flight/test/test_control_frame.cpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "f9494698f5584ef321bf93ec7aa39b8a9c8884e92a8545f5b0cd098369e7ad5f",
+      "delivered_sha256": "f9494698f5584ef321bf93ec7aa39b8a9c8884e92a8545f5b0cd098369e7ad5f"
+    },
+    {
+      "path": "src/acsl_flight/test/test_controller_initialization.cpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": null,
+      "delivered_sha256": "4bc068dfb66adfb9646343ce8649d1ab0ea2f5667b850605d4936619738dd74e"
+    },
+    {
+      "path": "src/acsl_flight/test/test_controller_integration.cpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "b670d531f6db2157e70f924c3ad2567df43ece6a1dcd0ded58b85895713a05c3",
+      "delivered_sha256": "5b261562fcc5154a0851cc46d5fd61100cb375fec739afb03cc505393b555b1b"
+    },
+    {
+      "path": "src/acsl_flight/test/test_controller_yaw.cpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "4f166addab61c22238b2a3700929d65424dbc85bdf6a03a71c148b5907f2d790",
+      "delivered_sha256": "4f166addab61c22238b2a3700929d65424dbc85bdf6a03a71c148b5907f2d790"
+    },
+    {
+      "path": "src/acsl_flight/test/test_flight_config.cpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "90b853196f2ef5d17bdb20bff99a1fcdf9ec38d2676b5ab1340fd902b994cbd4",
+      "delivered_sha256": "90b853196f2ef5d17bdb20bff99a1fcdf9ec38d2676b5ab1340fd902b994cbd4"
+    },
+    {
+      "path": "src/acsl_flight/test/test_node_adapters.cpp",
+      "changed_in_yaw04": true,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "397cb4d8f1f6263296e098162a47ce0c017d723e957a6b74a81fb0c05fa10d5a",
+      "delivered_sha256": "a5995ffcc7ad9faeff810658e2162191c24484469f71d514cc3e59ee690c3c00"
+    },
+    {
+      "path": "src/acsl_flight/test/test_signed_adaptive_update.cpp",
+      "changed_in_yaw04": false,
+      "upstream_sha256": null,
+      "prior_delivery_sha256": "bb0202836df8d29ab21798340456f97472bebfdc235fd86ab738c27597f90c3f",
+      "delivered_sha256": "bb0202836df8d29ab21798340456f97472bebfdc235fd86ab738c27597f90c3f"
+    }
+  ]
+}

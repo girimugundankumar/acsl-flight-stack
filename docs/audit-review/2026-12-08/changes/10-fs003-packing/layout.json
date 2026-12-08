@@ -1,0 +1,194 @@
+{
+  "indexing": "zero-based; end excluded",
+  "declared_baseline_NSI": 212,
+  "active_scalar_count": 208,
+  "unused_declared_filter_vectors": [
+    "state_roll_d_filter_b",
+    "state_roll_dot_d_filter_b",
+    "state_yaw_d_filter_q",
+    "state_yaw_dot_d_filter_q"
+  ],
+  "note": "Derivative sources are current code, not semantic approval; FS-002 remains open.",
+  "blocks": [
+    {
+      "state": "state_roll_d_filter_q",
+      "current_derivative_source": "internal_state_roll_d_filter_q",
+      "rows": 2,
+      "columns": 1,
+      "start": 0,
+      "end_exclusive": 2,
+      "reset": false
+    },
+    {
+      "state": "state_pitch_d_filter_q",
+      "current_derivative_source": "internal_state_pitch_d_filter_q",
+      "rows": 2,
+      "columns": 1,
+      "start": 2,
+      "end_exclusive": 4,
+      "reset": false
+    },
+    {
+      "state": "state_roll_dot_d_filter_q",
+      "current_derivative_source": "internal_state_roll_dot_d_filter_q",
+      "rows": 2,
+      "columns": 1,
+      "start": 4,
+      "end_exclusive": 6,
+      "reset": false
+    },
+    {
+      "state": "state_pitch_dot_d_filter_q",
+      "current_derivative_source": "internal_state_pitch_dot_d_filter_q",
+      "rows": 2,
+      "columns": 1,
+      "start": 6,
+      "end_exclusive": 8,
+      "reset": false
+    },
+    {
+      "state": "state_pitch_d_filter_b",
+      "current_derivative_source": "internal_state_pitch_d_filter_b",
+      "rows": 2,
+      "columns": 1,
+      "start": 8,
+      "end_exclusive": 10,
+      "reset": false
+    },
+    {
+      "state": "state_yaw_d_filter_b",
+      "current_derivative_source": "internal_state_yaw_d_filter_b",
+      "rows": 2,
+      "columns": 1,
+      "start": 10,
+      "end_exclusive": 12,
+      "reset": false
+    },
+    {
+      "state": "state_pitch_dot_d_filter_b",
+      "current_derivative_source": "internal_state_pitch_dot_d_filter_b",
+      "rows": 2,
+      "columns": 1,
+      "start": 12,
+      "end_exclusive": 14,
+      "reset": false
+    },
+    {
+      "state": "state_yaw_dot_d_filter_b",
+      "current_derivative_source": "internal_state_yaw_dot_d_filter_q",
+      "rows": 2,
+      "columns": 1,
+      "start": 14,
+      "end_exclusive": 16,
+      "reset": false
+    },
+    {
+      "state": "e_tran_pos_I",
+      "current_derivative_source": "e_tran_pos",
+      "rows": 3,
+      "columns": 1,
+      "start": 16,
+      "end_exclusive": 19,
+      "reset": false
+    },
+    {
+      "state": "e_eta_I",
+      "current_derivative_source": "e_eta",
+      "rows": 3,
+      "columns": 1,
+      "start": 19,
+      "end_exclusive": 22,
+      "reset": true
+    },
+    {
+      "state": "x_tran_ref",
+      "current_derivative_source": "x_tran_ref_dot",
+      "rows": 6,
+      "columns": 1,
+      "start": 22,
+      "end_exclusive": 28,
+      "reset": false
+    },
+    {
+      "state": "e_tran_pos_ref_I",
+      "current_derivative_source": "e_tran_pos_ref",
+      "rows": 3,
+      "columns": 1,
+      "start": 28,
+      "end_exclusive": 31,
+      "reset": false
+    },
+    {
+      "state": "K_hat_x_tran",
+      "current_derivative_source": "K_hat_x_tran_dot",
+      "rows": 6,
+      "columns": 3,
+      "start": 31,
+      "end_exclusive": 49,
+      "reset": false
+    },
+    {
+      "state": "K_hat_r_tran",
+      "current_derivative_source": "K_hat_r_tran_dot",
+      "rows": 3,
+      "columns": 3,
+      "start": 49,
+      "end_exclusive": 58,
+      "reset": false
+    },
+    {
+      "state": "Theta_hat_tran",
+      "current_derivative_source": "Theta_hat_tran_dot",
+      "rows": 30,
+      "columns": 3,
+      "start": 58,
+      "end_exclusive": 148,
+      "reset": false
+    },
+    {
+      "state": "e_omega_ref_I",
+      "current_derivative_source": "e_omega_ref",
+      "rows": 3,
+      "columns": 1,
+      "start": 148,
+      "end_exclusive": 151,
+      "reset": true
+    },
+    {
+      "state": "omega_ref_rot",
+      "current_derivative_source": "omega_ref_dot_rot",
+      "rows": 3,
+      "columns": 1,
+      "start": 151,
+      "end_exclusive": 154,
+      "reset": true
+    },
+    {
+      "state": "K_hat_x_rot",
+      "current_derivative_source": "K_hat_x_rot_dot",
+      "rows": 3,
+      "columns": 3,
+      "start": 154,
+      "end_exclusive": 163,
+      "reset": true
+    },
+    {
+      "state": "K_hat_r_rot",
+      "current_derivative_source": "K_hat_r_rot_dot",
+      "rows": 3,
+      "columns": 3,
+      "start": 163,
+      "end_exclusive": 172,
+      "reset": true
+    },
+    {
+      "state": "Theta_hat_rot",
+      "current_derivative_source": "Theta_hat_rot_dot",
+      "rows": 12,
+      "columns": 3,
+      "start": 172,
+      "end_exclusive": 208,
+      "reset": true
+    }
+  ]
+}

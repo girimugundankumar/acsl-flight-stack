@@ -1,0 +1,47 @@
+{
+  "repository": "andrealaffly/ACSL-flightstack-winged",
+  "source_base": "8fabec381e4d7c99f294abab89f065e5fe0cb8ee",
+  "date": "2026-12-08",
+  "prior_delivery": "Flight_Stack_Diagonal_Direct_MRAC.zip",
+  "files_this_batch": 34,
+  "files_cumulative": 88,
+  "patch_verification": [
+    {
+      "route": "incremental",
+      "revision": "e69607a6f47f1d4e9500211500dd69ff1f61c0d9",
+      "files_compared": 34,
+      "git_apply_check": "pass",
+      "byte_comparison": "pass"
+    },
+    {
+      "route": "cumulative",
+      "revision": "8fabec381e4d7c99f294abab89f065e5fe0cb8ee",
+      "files_compared": 88,
+      "git_apply_check": "pass",
+      "byte_comparison": "pass"
+    }
+  ],
+  "host_compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+  "boost": "1.86.0",
+  "submodules": [
+    " 9df21dc8b4b576a7aa5c0094daa8d7e8b8be60f0 src/acsl_flight/include/utils/eigen (3.4.0-173-g9df21dc8b)",
+    " 960b763ecd144f156d05ec61f577b04107290137 src/acsl_flight/include/utils/json (v3.11.2-98-g960b763ec)"
+  ],
+  "normal_integration_cases": 17,
+  "current_controller_implementations": 12,
+  "legacy_geometric_cases": 5,
+  "yaw_controller_cases": 9,
+  "yaw_controller_checks": 17579,
+  "math_checks": {
+    "attitude_commands": 18508,
+    "signed_adaptive_updates": 13000,
+    "direct_mrac": 9290
+  },
+  "lockstep_predictive_cases": 2,
+  "ubsan_cases": 4,
+  "negative_control": "cached derivative injection rejected at runtime as expected",
+  "production_ros_px4_build": false,
+  "target_timing_and_stack": false,
+  "sil_hil_flight": false,
+  "github_push": false
+}

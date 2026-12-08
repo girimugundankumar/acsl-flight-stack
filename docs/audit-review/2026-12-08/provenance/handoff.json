@@ -1,0 +1,22 @@
+{
+  "target_repository": "girimugundankumar/acsl-flight-stack",
+  "target_branch": "dev",
+  "target_baseline": "807b4ec36055b924f6d6a0d0d360721eb1dd2269",
+  "original_source_repository": "andrealaffly/ACSL-flightstack-winged",
+  "original_source_base": "8fabec381e4d7c99f294abab89f065e5fe0cb8ee",
+  "final_source_delivery": "ed0c3cc2a276a49de5be16a1cc067adc3e62edbf",
+  "reconstructed_final_source_tree": "5e79161ec54fce54f4ae78326900df403fb44fd7",
+  "entire_source_tree_match": true,
+  "common_ancestor_found": false,
+  "reference_path_count": 104,
+  "path_classification_counts": {
+    "NEW_REFERENCE_FILE": 43,
+    "DIVERGED_REVIEW_REQUIRED": 15,
+    "AUDITED_PATH_ABSENT_ON_DEV": 35,
+    "SAME_AS_AUDITED_BASE_REVIEW_REQUIRED": 8,
+    "RENAMED_CANDIDATE_REQUIRES_ADAPTATION": 3
+  },
+  "destination_runtime_changed": false,
+  "source_stage_count": 9,
+  "scope": "Review documentation and reference artifacts only; Giri reviews and adapts implementation."
+}

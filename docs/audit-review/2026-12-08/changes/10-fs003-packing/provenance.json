@@ -1,0 +1,58 @@
+{
+  "issue": "FS-003",
+  "target_repository": "https://github.com/girimugundankumar/acsl-flight-stack",
+  "target_branch": "dev",
+  "source_base": "807b4ec36055b924f6d6a0d0d360721eb1dd2269",
+  "prior_review_head": "2afe169a59c765e5ede2e855f26b5466a7c1ab92",
+  "status": "confirmed; candidate host-tested; Giri review/implementation pending",
+  "active_target_source_modified": false,
+  "patch_sha256": "71ddbe80e06841db96b20a977235724cdfefc85b7ad56b3cbcac5f32d55fd018",
+  "files": [
+    {
+      "path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_PID/MRAC_PID.hpp",
+      "baseline_sha256": "90516e508b7379dbf73224df3e45a82a3ce59b8da60da573535c6a531e5e72fc",
+      "proposed_sha256": "c2f9c2f88cf7cc6e46c6e038caf36896080c182f6eb3cc0340c661faaec0e89f"
+    },
+    {
+      "path": "src/acsl_flight/test/run_mrac_pid_packing_test.py",
+      "baseline_sha256": null,
+      "proposed_sha256": "2d452454f6b8256a7fcb4a35193caa5f0c31562e9f3dad78cc9f63b31b32051b"
+    },
+    {
+      "path": "src/acsl_flight/test/test_mrac_pid_packing.cpp",
+      "baseline_sha256": null,
+      "proposed_sha256": "a2bdb2da896097e04427708d56fb57c543a3912555f5d141cfb1101dce4d138c"
+    }
+  ],
+  "inspected_unchanged_files": [
+    {
+      "path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_PID/MRAC_PID.cpp",
+      "sha256": "6b712d54654ac6d8cc1125368bf74b0a13e27cfa9d1893ee21f509e0f1a0c43a"
+    },
+    {
+      "path": "src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_PID/MRAC_PID_members.hpp",
+      "sha256": "73399a8242945d596865f00e2899275caa6b5ff10a4bc334d02820f165c0379a"
+    },
+    {
+      "path": "src/acsl_flight/include/utils/flightstack_helpers/helper_functions.hpp",
+      "sha256": "4b356e4c721c5342ec5f108151c81db3c92db8f2d0aaee01d17028b29c02534a"
+    }
+  ],
+  "test_results": {
+    "baseline": {
+      "exit_code": 1,
+      "checks": 1053,
+      "failures": 12
+    },
+    "candidate": {
+      "exit_code": 0,
+      "checks": 1045,
+      "failures": 0
+    },
+    "candidate_ubsan": {
+      "exit_code": 0,
+      "checks": 1045,
+      "failures": 0
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "normal_checks": 24663,
+  "asan_ubsan_checks": 24663,
+  "geometric_implementations": 5,
+  "negative_control": "old gradient rejected as expected",
+  "gain_conditions": "all five checked-in configurations satisfy nominal proof gain conditions",
+  "revision_files": 16,
+  "cumulative_files": 45,
+  "yaw13": "body-frame gradient corrected and nominal mathematical identities established",
+  "yaw06": "open follow-on design task",
+  "full_adaptive_stability": "pending",
+  "ROS_PX4_SIL_HIL_flight": "pending",
+  "github_push": false,
+  "leak_detection": false
+}

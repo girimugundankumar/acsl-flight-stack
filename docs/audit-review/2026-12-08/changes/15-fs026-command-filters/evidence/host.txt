@@ -1,0 +1,20 @@
+mode=constrained boost=1_90
+[INFO] [--ACSL FLIGHTSTACK--] quadm BACKSTEPPING_GEOMETRIC Logger Created
+first_run force_norm_N=12.64936379 rate_norm_rad_s=0.299994389 force_rate_N_s=0 acceleration_rad_s2=0
+[INFO] [--ACSL FLIGHTSTACK--] quadm BACKSTEPPING_GEOMETRIC Logger Created
+force_ramp force_rate_N_s=0.5 pitch_rate_rad_s=-0.05 geometric_pitch_rate_rad_s=-0.1 rate_error_rad_s=0.05
+yaw_ramp accel_rad_s2=0.1 geometric_accel_rad_s2=1 yaw_moment_Nm=0.001061757 geometric_yaw_moment_Nm=0.01061757
+[INFO] [--ACSL FLIGHTSTACK--] quadm BACKSTEPPING_GEOMETRIC Logger Created
+sampled_replay dt_s=0.01 frequency_Hz=0.5 first_index=200 count=400 max_command_force_error_N=4.440892099e-16 Rd_dot_rms_per_s=0.2688517047 Rd_dot_error_rms_per_s=0.1365729566 Rd_dot_relative_rms=0.5079862028 Omega_dot_rms_rad_s2=0.2358992753 Omega_dot_error_rms_rad_s2=0.2119678694 Omega_dot_relative_rms=0.8985524397 pitch_rate_gain=0.5011853661 pitch_rate_phase_deg=-9.436481187 pitch_accel_gain=0.1019191282 pitch_accel_phase_deg=-4.839152332
+[INFO] [--ACSL FLIGHTSTACK--] quadm BACKSTEPPING_GEOMETRIC Logger Created
+sampled_replay dt_s=0.005 frequency_Hz=0.5 first_index=400 count=800 max_command_force_error_N=4.440892099e-16 Rd_dot_rms_per_s=0.268713542 Rd_dot_error_rms_per_s=0.1354818287 Rd_dot_relative_rms=0.5041868291 Omega_dot_rms_rad_s2=0.2384971646 Omega_dot_error_rms_rad_s2=0.214581509 Omega_dot_relative_rms=0.8997235224 pitch_rate_gain=0.5062351912 pitch_rate_phase_deg=-8.78912607 pitch_accel_gain=0.1005257159 pitch_accel_phase_deg=-3.89336715
+mode=unconstrained boost=1_90
+[INFO] [--ACSL FLIGHTSTACK--] quadm BACKSTEPPING_GEOMETRIC Logger Created
+first_run force_norm_N=12.64936379 rate_norm_rad_s=0.299994389 force_rate_N_s=0 acceleration_rad_s2=0
+[INFO] [--ACSL FLIGHTSTACK--] quadm BACKSTEPPING_GEOMETRIC Logger Created
+force_ramp force_rate_N_s=0.5 pitch_rate_rad_s=-0.05 geometric_pitch_rate_rad_s=-0.1 rate_error_rad_s=0.05
+yaw_ramp accel_rad_s2=0.1 geometric_accel_rad_s2=1 yaw_moment_Nm=0.001061757 geometric_yaw_moment_Nm=0.01061757
+[INFO] [--ACSL FLIGHTSTACK--] quadm BACKSTEPPING_GEOMETRIC Logger Created
+sampled_replay dt_s=0.01 frequency_Hz=0.5 first_index=200 count=400 max_command_force_error_N=4.440892099e-16 Rd_dot_rms_per_s=0.2688517047 Rd_dot_error_rms_per_s=0.1365729566 Rd_dot_relative_rms=0.5079862028 Omega_dot_rms_rad_s2=0.2358992753 Omega_dot_error_rms_rad_s2=0.2119678694 Omega_dot_relative_rms=0.8985524397 pitch_rate_gain=0.5011853661 pitch_rate_phase_deg=-9.436481187 pitch_accel_gain=0.1019191282 pitch_accel_phase_deg=-4.839152332
+[INFO] [--ACSL FLIGHTSTACK--] quadm BACKSTEPPING_GEOMETRIC Logger Created
+sampled_replay dt_s=0.005 frequency_Hz=0.5 first_index=400 count=800 max_command_force_error_N=4.440892099e-16 Rd_dot_rms_per_s=0.268713542 Rd_dot_error_rms_per_s=0.1354818287 Rd_dot_relative_rms=0.5041868291 Omega_dot_rms_rad_s2=0.2384971646 Omega_dot_error_rms_rad_s2=0.214581509 Omega_dot_relative_rms=0.8997235224 pitch_rate_gain=0.5062351912 pitch_rate_phase_deg=-8.78912607 pitch_accel_gain=0.1005257159 pitch_accel_phase_deg=-3.89336715

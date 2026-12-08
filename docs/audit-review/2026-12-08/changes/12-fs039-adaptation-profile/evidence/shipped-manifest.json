@@ -1,0 +1,90 @@
+{
+  "platform": "QRBP",
+  "controller": "MRAC_PID",
+  "profile_sha256": "38dd8c001f510d2877add422ec4c1d456037d4a53b23d1edaeb30711825ffd38",
+  "nonzero_gamma_blocks": 0,
+  "total_gamma_blocks": 9,
+  "gamma_blocks": {
+    "Gamma_x_translational": {
+      "shape": [
+        6,
+        6
+      ],
+      "scale": 0.0,
+      "effective_max_abs": 0.0,
+      "effective_nonzero_entries": 0
+    },
+    "Gamma_r_translational": {
+      "shape": [
+        3,
+        3
+      ],
+      "scale": 0.0,
+      "effective_max_abs": 0.0,
+      "effective_nonzero_entries": 0
+    },
+    "Gamma_Theta_translational": {
+      "shape": [
+        30,
+        30
+      ],
+      "scale": 0.0,
+      "effective_max_abs": 0.0,
+      "effective_nonzero_entries": 0
+    },
+    "Gamma_x_rotational_q": {
+      "shape": [
+        3,
+        3
+      ],
+      "scale": 0.0,
+      "effective_max_abs": 0.0,
+      "effective_nonzero_entries": 0
+    },
+    "Gamma_r_rotational_q": {
+      "shape": [
+        3,
+        3
+      ],
+      "scale": 0.0,
+      "effective_max_abs": 0.0,
+      "effective_nonzero_entries": 0
+    },
+    "Gamma_Theta_rotational_q": {
+      "shape": [
+        12,
+        12
+      ],
+      "scale": 0.0,
+      "effective_max_abs": 0.0,
+      "effective_nonzero_entries": 0
+    },
+    "Gamma_x_rotational_b": {
+      "shape": [
+        3,
+        3
+      ],
+      "scale": 0.0,
+      "effective_max_abs": 0.0,
+      "effective_nonzero_entries": 0
+    },
+    "Gamma_r_rotational_b": {
+      "shape": [
+        3,
+        3
+      ],
+      "scale": 0.0,
+      "effective_max_abs": 0.0,
+      "effective_nonzero_entries": 0
+    },
+    "Gamma_Theta_rotational_b": {
+      "shape": [
+        12,
+        12
+      ],
+      "scale": 0.0,
+      "effective_max_abs": 0.0,
+      "effective_nonzero_entries": 0
+    }
+  }
+}

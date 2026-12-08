@@ -1,0 +1,61 @@
+{
+  "repository": "https://github.com/girimugundankumar/acsl-flight-stack",
+  "target_branch": "dev",
+  "target_base": "807b4ec36055b924f6d6a0d0d360721eb1dd2269",
+  "review_parent": "306b879584355f2973a24a2310aa6d9a795b620e",
+  "review_stage": "11-fs002-yaw-filter",
+  "scope": "Review-only delivery; candidate patch tested separately; no remote writes",
+  "candidate_files": [
+    {
+      "path": "src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_PID/MRAC_PID.cpp",
+      "baseline_sha256": "6b712d54654ac6d8cc1125368bf74b0a13e27cfa9d1893ee21f509e0f1a0c43a",
+      "candidate_sha256": "4944d5d1ac7949b4d09b084f21a8f63b35223b4d14d5237c8306601bf0e32f18"
+    },
+    {
+      "path": "src/acsl_flight/test/run_mrac_pid_yaw_filter_test.py",
+      "baseline_sha256": null,
+      "candidate_sha256": "0c78ac8c1b0db78478261c3d3d3d4f0c70eb068d8d26ab360896e95ae9e9b8c5"
+    },
+    {
+      "path": "src/acsl_flight/test/test_mrac_pid_yaw_filter.cpp",
+      "baseline_sha256": null,
+      "candidate_sha256": "2d73ff7fca039479075eaf2219bfc9352a3cf1f2cf16b1da26389e4953802156"
+    }
+  ],
+  "proposed_patch_sha256": "5bb2e7202d8f3a69b80673a137187c8606006bd02b027e10ac0583d981375297",
+  "compiler": "g++ 14.2.0",
+  "boost_version": "1.83.0",
+  "boost_headers_package": "libboost1.83-dev_1.83.0-4.2_amd64.deb",
+  "boost_package_sha256": "1f11fc6fb2ffe9378a0f0ebc8f2fd9223fb958b4a40bb9381c67a8857d947ca3",
+  "eigen_commit": "9df21dc8b4b576a7aa5c0094daa8d7e8b8be60f0",
+  "json_commit": "8c391e04fe4195d8be862c97f38cfe10e2a3472e",
+  "test_results": {
+    "baseline": {
+      "exit": 1,
+      "checks": 254,
+      "failures": 60
+    },
+    "candidate": {
+      "exit": 0,
+      "checks": 254,
+      "failures": 0
+    },
+    "combined_ubsan": {
+      "exit": 0,
+      "checks": 254,
+      "failures": 0
+    },
+    "combined_fs003": {
+      "exit": 0,
+      "checks": 1045,
+      "failures": 0
+    }
+  },
+  "evidence_sha256": {
+    "baseline.log": "4637c314e6219575760a47c314e3ec2134bafbd2e022febccebb553575b11b53",
+    "candidate.log": "ba841ea8f0e1497c4f74ff7e18e511ced3f043063d132340bb524ab93b59f3e4",
+    "combined-packing.log": "d36665b3a0c6c5181180b9af9ec4da5c2d508b542b16e2fb13720a0bdf0cb8e5",
+    "combined-ubsan.log": "b9ddd7bc790c54339d1d9a6996e5e436c6980808ce7f6643c2bb251ce7b29841",
+    "patch-verification.log": "b750e7f8c885e90367e48b24f67459191f27ff25a33b214a405106a944899d13"
+  }
+}

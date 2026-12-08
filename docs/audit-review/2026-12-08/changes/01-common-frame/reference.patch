@@ -1,0 +1,2693 @@
+diff --git a/src/acsl_flight/CMakeLists.txt b/src/acsl_flight/CMakeLists.txt
+index 27b211c..737da55 100644
+--- a/src/acsl_flight/CMakeLists.txt
++++ b/src/acsl_flight/CMakeLists.txt
+@@ -166,6 +166,13 @@ install(TARGETS
+ )
+ 
+ if(BUILD_TESTING)
++  enable_testing()
++  find_package(Threads REQUIRED)
++  add_executable(control_frame_tests
++    test/test_control_frame.cpp
++    src/vehicle_class/vehicle_class.cpp)
++  target_link_libraries(control_frame_tests Threads::Threads)
++  add_test(NAME control_frame_tests COMMAND control_frame_tests)
+   find_package(ament_lint_auto REQUIRED)
+   # the following line skips the linter which checks for copyrights
+   # uncomment the line when a copyright and license is not present in all source files
+diff --git a/src/acsl_flight/include/control/control.hpp b/src/acsl_flight/include/control/control.hpp
+index e32462f..727f1ad 100644
+--- a/src/acsl_flight/include/control/control.hpp
++++ b/src/acsl_flight/include/control/control.hpp
+@@ -41,6 +41,7 @@
+ #include "vehicle_class.hpp"
+ #include "px4_defines.hpp"     // Include for the PX4_define terms in a central location
+ #include <iomanip>             // For std::flush
++#include <functional>
+ #include <px4_msgs/msg/actuator_motors.hpp>
+ #include "px4_msgs/msg/offboard_control_mode.hpp"
+ #include "px4_msgs/msg/vehicle_command.hpp"
+@@ -48,7 +49,7 @@
+ #include <bit>
+ #include "global_helpers.hpp"
+ 
+-#include "flight_bridge.hpp"
++#include "flight_activation.hpp"
+ #include "flight_params.hpp"
+ #include "global_config.hpp"
+ #include "control_config.hpp"
+@@ -70,7 +71,9 @@ class controlNode : public rclcpp::Node
+ public:
+   /// rclcpp::Node needs a default constructor. 
+   /// Therefore we implement passing of the vehicle states like so
+-  controlNode(vehicle_states* d, flight_params* p, const std::string & global_log_dir);
++  using ClockNow = std::function<vehicle_state_snapshot::Clock::time_point()>;
++  controlNode(vehicle_states* d, flight_params* p, const std::string & global_log_dir,
++              ClockNow now = vehicle_state_snapshot::Clock::now);
+ 
+   virtual ~controlNode() = default;
+ 
+@@ -84,7 +87,8 @@ private:
+   float get_zero_thrust();
+ 
+   /// Common synced initial timestamp - synced with controlNode
+-  std::atomic<uint64_t> timestamp_initial_;   
++  vehicle_state_snapshot::Clock::time_point timestamp_initial_;
++  ClockNow now_;
+ 
+   /// Current time
+   std::atomic<double> time_current_; 
+@@ -103,7 +107,8 @@ private:
+   // -> Publisher for switching to offboard control mode
+   rclcpp::Publisher<px4_msgs::msg::OffboardControlMode>::SharedPtr publisher_offboard_control_mode_;
+ 
+-  uint offboard_flag_; // Flag for the arm/disarm logic
++  FlightActivation activation_;
++  bool initialization_fault_reported_ = false;
+ 
+   bool disarm_info_bool_ = false; // Boolean to Print out RCL_INFO if disarmed
+ 
+@@ -111,7 +116,8 @@ private:
+   void run();
+ 
+   /// Function that computes the control from the control algorithms and publishes them
+-  void compute_and_publish_control();
++  void compute_and_publish_control(const vehicle_state_snapshot& state);
++  void report_initialization_fault();
+ 
+   /// Function to arm the vehicle
+   void arm();
+@@ -155,4 +161,4 @@ private:
+ 
+ 
+ 
+-#endif  // CONTROL_HPP_
+\ No newline at end of file
++#endif  // CONTROL_HPP_
+diff --git a/src/acsl_flight/include/flight_params/flight_params.hpp b/src/acsl_flight/include/flight_params/flight_params.hpp
+index 6a4440a..59e2508 100644
+--- a/src/acsl_flight/include/flight_params/flight_params.hpp
++++ b/src/acsl_flight/include/flight_params/flight_params.hpp
+@@ -39,6 +39,8 @@
+ #define FLIGHT_PARAMS_HPP_
+ 
+ #include <string>
++#include <chrono>
++#include "control_frame.hpp"
+ #include <fstream>
+ #include "nlohmann/json.hpp"  // For parsing json for the flight parameters
+ #include <iostream>
+@@ -157,6 +159,9 @@ struct flight_params {
+ 
+     // 13. Motor failure emulation
+     MotorFailureParams motor_failure;
++
++    // Shared, platform-independent flight odometry initialization.
++    _read_pix_::FrameInitializationOptions odometry_initialization;
+ };
+ 
+ namespace _flight_params_
+@@ -180,4 +185,4 @@ public:
+ 
+ }   // namespace _flight_params_
+ 
+-#endif  // FLIGHT_PARAMS_HPP_
+\ No newline at end of file
++#endif  // FLIGHT_PARAMS_HPP_
+diff --git a/src/acsl_flight/include/read_pix/read_pix.hpp b/src/acsl_flight/include/read_pix/read_pix.hpp
+index b9e9af7..0b431e1 100644
+--- a/src/acsl_flight/include/read_pix/read_pix.hpp
++++ b/src/acsl_flight/include/read_pix/read_pix.hpp
+@@ -37,115 +37,28 @@
+ #ifndef READ_PIX_HPP_
+ #define READ_PIX_HPP_
+ 
+-#include <chrono>
+-#include <memory>
+-#include <string>
+-#include <utility>
+-#include <vector>
+-#include <algorithm>
+-#include <functional>
+-#include <atomic>
+-
+-#include <Eigen/Dense>                        // For quaternion operation
+-
+-#include "rclcpp/rclcpp.hpp"                  // ROS2 Client Library C++ header
+-#include "std_msgs/msg/int32.hpp"
++#include "rclcpp/rclcpp.hpp"
+ #include "px4_msgs/msg/vehicle_odometry.hpp"
+ #include "vehicle_class.hpp"
+ #include "flight_params.hpp"
++#include "control_frame.hpp"
++#include <functional>
+ 
+-using namespace Eigen;
+-
+-namespace _read_pix_
+-{
+-
+-/***********************************************************************************************/
+-/*                               READ ODOMETRY MACHINE STATE                                   */
+-/***********************************************************************************************/
+-// Definition for the state of the Read Odometry class
+-enum class ReadMachineState : uint8_t {
+-  IDLE                       = 0b000,   // Default State, the state machine is idle
+-  ACQUIRE_POS_YAW_CORRECTION = 0b011,   // The state machine is acquiring position and yaw correction data
+-  ACQUIRE_POS_CORRECTION     = 0b010,   // The state machine is acquiring position correction data    
+-  ZERO_POS_YAW_CORRECTION    = 0b111,   // The state machine is correcting for position and yaw data 
+-  ZERO_POS_CORRECTION        = 0b110    // The state machine is correcting for position data
+-};
+-
+-/***********************************************************************************************/
+-/*                                  READ ODOMETRY CLASS                                        */
+-/***********************************************************************************************/
+-class read_odometryNode : public rclcpp::Node
+-{
++namespace _read_pix_ {
++class read_odometryNode : public rclcpp::Node {
+ public:
+-  /// rclcpp::Node needs a default constructor. 
+-  /// Therefore we implement passing of the vehicle states like so
+-  read_odometryNode(vehicle_states* d, flight_params* p);
+-
+-  virtual ~read_odometryNode() = default;
+-
++    using ClockNow = std::function<vehicle_state_snapshot::Clock::time_point()>;
++    read_odometryNode(vehicle_states* d, flight_params* p,
++                      ClockNow now = vehicle_state_snapshot::Clock::now);
++    virtual ~read_odometryNode() = default;
+ private:
+-  /// Odometry Subcriber pointer
+-  rclcpp::Subscription<px4_msgs::msg::VehicleOdometry>::SharedPtr odometry_subscription_;
+-
+-  /// Odometry callback function to process and save data to vehicle obejct in flight_bridge.cpp
+-  void odometry_callback_(const px4_msgs::msg::VehicleOdometry::UniquePtr msg);
+-
+-  /// Instance of the vehicle_ptr to point to the vehicle state object in
+-  /// flight_bridge.cpp
+-  vehicle_states* vehicle_ptr;
+-
+-  /// Instance of the flight_params_ptr to point to the flight_parameter object in
+-  /// flight_main.cpp
+-  flight_params* flight_params_ptr;
+-
+-  // Prototype function for calculating the euler angles from quaternions
+-  std::array<double, 3> quaternionToEulerAnglesRPY(double q0, double q1, double q2, double q3);
+-
+-  // Private structure that defines the statemachine and the correction values.
+-  // This defines if there is a requirement for zeroing the yaw and the position 
+-  // data (While we run MOCAP and VIO) or just zeroing the position alone (while we run RTK).
+-  struct StateMachine
+-  {
+-    // Boolean for zeroing the values
+-    bool zeroYaw = false;         // Start with the default value of false - The yaw value has not been zeroed.
+-    bool zeroPos = false;         // Start with the default value of false - The poisition value has not been zeroed.    
+-    bool zeroAcq = false;         // Start with the default value of false - The correcion data has not been acquired.
+-
+-    // Internal structure function that provides the state the read odometry state machine is in
+-    ReadMachineState getState() const {
+-      return static_cast<ReadMachineState>(
+-        (static_cast<uint8_t>(zeroAcq) << 2) | 
+-        (static_cast<uint8_t>(zeroPos) << 1) |
+-        (static_cast<uint8_t>(zeroYaw)));
+-    }
+-
+-
+-    // Member variables for caching the correction data for the readings.
+-    struct Corrections
+-    {
+-      double x = 0.0;                     // position along x-axis in I - NED earth-fixed frame [m]
+-      double y = 0.0;                     // position along y-axis in I - NED earth-fixed frame [m]
+-      double z = 0.0;                     // position along z-axis in I - NED earth-fixed frame [m]
+-      std::array<double, 3> EulerRPY;     // Euler Roll Pitch Yaw for computation
+-      double roll = 0.0;                  // Euler Roll  [rad]
+-      double pitch = 0.0;                 // Euler Pitch [rad]
+-      double yaw = 0.0;                   // Euler Yaw   [rad]
+-      Quaterniond yaw_quaternion;         // Quaternion offset in yaw in I - NED earth-fixed frame [-]
+-    } corrections;
+-    
+-  } stateMachine; 
+-
+-  // Raw quaternion data from the  for computation
+-  Quaterniond quaternion_pix;
+-
+-  // Zeroed in yaw quaternion to write to pixhawk
+-  Quaterniond zeroed_quaternion;
+-
+-  // Euler Roll Pitch Yaw for computation
+-  std::array<double, 3> EulerRPY;
+-
++    void odometry_callback_(const px4_msgs::msg::VehicleOdometry::UniquePtr msg);
++    rclcpp::Subscription<px4_msgs::msg::VehicleOdometry>::SharedPtr odometry_subscription_;
++    vehicle_states* vehicle_ptr;
++    ControlFrame frame_;
++    ClockNow now_;
++    bool capture_reported_ = false;
++    bool fault_reported_ = false;
+ };
+-
+-}  // namespace read_pix
+-
+-#endif  // READ_PIX_HPP_
+\ No newline at end of file
++}
++#endif
+diff --git a/src/acsl_flight/include/vehicle_class/vehicle_class.hpp b/src/acsl_flight/include/vehicle_class/vehicle_class.hpp
+index 0ae9e80..9faa6c8 100644
+--- a/src/acsl_flight/include/vehicle_class/vehicle_class.hpp
++++ b/src/acsl_flight/include/vehicle_class/vehicle_class.hpp
+@@ -38,116 +38,94 @@
+ #define VEHICLE_CLASS_HPP_
+ 
+ #include <atomic>
+-#include <cmath>
++#include <chrono>
++#include <cstdint>
++#include <mutex>
++#include <array>
++
++// All pose/linear quantities use ONE control world frame. Rates use physical
++// body FRD axes. A snapshot is published and consumed under one mutex.
++struct vehicle_state_snapshot {
++    using Clock = std::chrono::steady_clock;
++    uint64_t pixhawktime = 0;
++    uint64_t sample_time = 0;
++    Clock::time_point received_at{};
++    bool valid = false;
++    bool reference_ready = false;
++    bool reference_fault = false;
++    double x = 0, y = 0, z = 0;
++    double q0 = 1, q1 = 0, q2 = 0, q3 = 0;
++    double vx = 0, vy = 0, vz = 0;
++    double rollspeed = 0, pitchspeed = 0, yawspeed = 0;
++    double roll = 0, pitch = 0, yaw = 0;
++    // Frozen capture metadata (incoming world frame), for diagnostics.
++    std::array<double, 3> initial_position_world{};
++    double initial_yaw_world = 0;
++    uint64_t reference_timestamp = 0;
++    uint8_t pose_frame = 0;
++    uint8_t reset_counter = 0;
++
++    bool usable(Clock::time_point now, double timeout_s) const {
++        const double age = std::chrono::duration<double>(now - received_at).count();
++        return valid && reference_ready && !reference_fault &&
++               age >= 0.0 && age <= timeout_s;
++    }
++};
+ 
+ class vehicle_states {
+ public:
+-    // Constructor with default values.
+-    vehicle_states(uint64_t intial_pix_time = 0, double initital_control_time = 0,
+-                   double initial_x = 0.0, double initial_y = 0.0, double initial_z = 0.0,
+-                   double initial_q0 = 1.0, double initial_q1 = 0.0, double initial_q2 = 0.0, double initial_q3 = 0.0,
+-                   double initial_vx = 0.0, double initial_vy = 0.0, double initial_vz = 0.0,
+-                   double initial_rollspeed = 0.0, double initial_pitchspeed = 0.0, double initial_yawspeed = 0.0,
+-                   double initial_roll = 0.0, double initial_pitch = 0.0, double initial_yaw = 0.0) :
+-                   pixtime(intial_pix_time), control_time(initital_control_time),
+-                   x(initial_x), y(initial_y), z(initial_z),
+-                   q0(initial_q0), q1(initial_q1), q2(initial_q2), q3(initial_q3),
+-                   vx(initial_vx), vy(initial_vy), vz(initial_vz),
+-                   rollspeed(initial_rollspeed), pitchspeed(initial_pitchspeed), yawspeed(initial_yawspeed),
+-                   roll(initial_roll), pitch(initial_pitch), yaw(initial_yaw) {}
++    vehicle_states(uint64_t initial_pix_time = 0, double initial_control_time = 0,
++                   double initial_x = 0, double initial_y = 0, double initial_z = 0,
++                   double initial_q0 = 1, double initial_q1 = 0, double initial_q2 = 0, double initial_q3 = 0,
++                   double initial_vx = 0, double initial_vy = 0, double initial_vz = 0,
++                   double initial_rollspeed = 0, double initial_pitchspeed = 0, double initial_yawspeed = 0,
++                   double initial_roll = 0, double initial_pitch = 0, double initial_yaw = 0);
++
++    vehicle_state_snapshot snapshot() const;
++    void publish_snapshot(const vehicle_state_snapshot& value);
+ 
+-    // Getter and setter function for pixhawk timestamp
+     uint64_t get_pixhawktime() const;
+     void set_pixhawktime(uint64_t value);
+-
+-    // Getter and setter function for contol node time
+     double get_controltime() const;
+     void set_controltime(double value);
+ 
+-    // Getter and setter functions for x
++    // Compatibility accessors for diagnostics. Per-field writes invalidate
++    // readiness; control must use publish_snapshot()/snapshot(), never these.
+     double get_x() const;
+     void set_x(double value);
+-
+-    // Getter and setter functions for y
+     double get_y() const;
+     void set_y(double value);
+-
+-    // Getter and setter functions for z
+     double get_z() const;
+     void set_z(double value);
+-
+-    // Getter and setter functions for q0
+     double get_q0() const;
+     void set_q0(double value);
+-
+-    // Getter and setter functions for q1
+     double get_q1() const;
+     void set_q1(double value);
+-
+-    // Getter and setter functions for q2
+     double get_q2() const;
+     void set_q2(double value);
+-
+-    // Getter and setter functions for q3
+     double get_q3() const;
+     void set_q3(double value);
+-
+-    // Getter and setter functions for vx
+     double get_vx() const;
+     void set_vx(double value);
+-
+-    // Getter and setter functions for vy
+     double get_vy() const;
+     void set_vy(double value);
+-
+-    // Getter and setter functions for vz
+     double get_vz() const;
+     void set_vz(double value);
+-
+-    // Getter and setter functions for rollspeed
+     double get_rollspeed() const;
+     void set_rollspeed(double value);
+-
+-    // Getter and setter functions for pitchspeed
+     double get_pitchspeed() const;
+     void set_pitchspeed(double value);
+-
+-    // Getter and setter functions for yawspeed
+     double get_yawspeed() const;
+-    void set_yawspeed(double value);    
+-
+-    // Getter and setter function for roll
++    void set_yawspeed(double value);
+     double get_roll() const;
+     void set_roll(double value);
+-
+-    // Getter and setter function for pitch
+     double get_pitch() const;
+     void set_pitch(double value);
+-
+-    // Getter and setter function for yaw
+     double get_yaw() const;
+-    void set_yaw(double value);    
+-
++    void set_yaw(double value);
+ private:
+-    // Member variables
+-    std::atomic<uint64_t> pixtime;      // Timestamp of the data coming in.
+-    std::atomic<double> control_time;   // Time in the control node.
+-    std::atomic<double> x;               // position along x-axis in I - NED earth-fixed frame [m]
+-    std::atomic<double> y;               // position along y-axis in I - NED earth-fixed frame [m]
+-    std::atomic<double> z;               // position along z-axis in I - NED earth-fixed frame [m]
+-    std::atomic<double> q0;              // in I - NED earth-fixed frame [-]
+-    std::atomic<double> q1;              // in I - NED earth-fixed frame [-]
+-    std::atomic<double> q2;              // in I - NED earth-fixed frame [-]
+-    std::atomic<double> q3;              // in I - NED earth-fixed frame [-]
+-    std::atomic<double> vx;              // speed along x-axis in I - NED earth-fixed frame [m/s]
+-    std::atomic<double> vy;              // speed along y-axis in I - NED earth-fixed frame [m/s]
+-    std::atomic<double> vz;              // speed along z-axis in I - NED earth-fixed frame [m/s]
+-    std::atomic<double> rollspeed;       // angular velocity about the x-axis in J - FRD body-fixed frame [rad/s]
+-    std::atomic<double> pitchspeed;      // angular velocity about the y-axis in J - FRD body-fixed frame [rad/s]
+-    std::atomic<double> yawspeed;        // angular velocity about the z-axis in J - FRD body-fixed frame [rad/s]
+-    std::atomic<double> roll;            // Euler Roll  [rad]
+-    std::atomic<double> pitch;           // Euler Pitch [rad]
+-    std::atomic<double> yaw;             // Euler Yaw   [rad]
++    mutable std::mutex state_mutex_;
++    vehicle_state_snapshot state_;
++    std::atomic<double> control_time_;
+ };
+-
+-#endif  // VEHICLE_CLASS_HPP_
+\ No newline at end of file
++#endif
+diff --git a/src/acsl_flight/params/flight_params/flight_main_params.json b/src/acsl_flight/params/flight_params/flight_main_params.json
+index 73f00ab..ff60008 100644
+--- a/src/acsl_flight/params/flight_params/flight_main_params.json
++++ b/src/acsl_flight/params/flight_params/flight_main_params.json
+@@ -1,19 +1,30 @@
+ {
+-	"FlightMainParams": {
+-		"arm_time": 5,
+-		"min_thrust_after_arm": 0.05,
+-		"start_time": 10,
+-		"user_defined_trajectory_file": "takeoff_1meter.json",
+-		"hover_after_trajectory_time_seconds": 10.0,
+-		"mocap": true,
+-		"vio": false,
+-		"weatherApp": false,
+-		"controller_rate": 10
+-	},
+-	"MotorFailureParams": {
+-		"enabled": false,
+-		"motor_id": 1,
+-		"failure_time_after_takeoff": 17.0,
+-		"total_efficiency": 0.5
+-	}
++    "FlightMainParams": {
++        "arm_time": 5,
++        "min_thrust_after_arm": 0.05,
++        "start_time": 10,
++        "user_defined_trajectory_file": "takeoff_1meter.json",
++        "hover_after_trajectory_time_seconds": 10.0,
++        "mocap": true,
++        "vio": false,
++        "weatherApp": false,
++        "controller_rate": 10
++    },
++    "MotorFailureParams": {
++        "enabled": false,
++        "motor_id": 1,
++        "failure_time_after_takeoff": 17.0,
++        "total_efficiency": 0.5
++    },
++    "OdometryInitialization": {
++        "control_frame": "auto",
++        "trajectory_frame": "control",
++        "stable_window_s": 1.0,
++        "min_samples": 20,
++        "odometry_timeout_s": 0.25,
++        "max_linear_speed_m_s": 0.15,
++        "max_angular_speed_rad_s": 0.15,
++        "max_position_change_m": 0.05,
++        "max_attitude_change_rad": 0.08726646259971647
++    }
+ }
+diff --git a/src/acsl_flight/src/control/control.cpp b/src/acsl_flight/src/control/control.cpp
+index 66ed6f0..f928f36 100644
+--- a/src/acsl_flight/src/control/control.cpp
++++ b/src/acsl_flight/src/control/control.cpp
+@@ -41,11 +41,12 @@ namespace _control_
+     /***********************************************************************************************/
+     /*                                  NODE CONSTRUCTOR                                           */
+     /***********************************************************************************************/
+-    controlNode::controlNode(vehicle_states* d, flight_params* p, const std::string & global_log_dir)
+-    : rclcpp::Node("control_node"), vehicle_ptr(d), flight_params_ptr(p), controller_(p, global_log_dir)
++    controlNode::controlNode(vehicle_states* d, flight_params* p, const std::string & global_log_dir, ClockNow now)
++    : rclcpp::Node("control_node"),
++      now_(std::move(now)),
++      activation_(p->arm_time, p->start_time, p->end_time, p->odometry_initialization.odometry_timeout_s),
++      vehicle_ptr(d), flight_params_ptr(p), controller_(p, global_log_dir)
+     {
+-        /// Set offboard flag to 0.
+-        offboard_flag_ = 0; 
+ 
+         using std::placeholders::_1;
+ 
+@@ -73,10 +74,10 @@ namespace _control_
+ 
+ 
+         /// Get the initial time stamp after the setup is done for more accuracy
+-        timestamp_initial_ = this->get_clock()->now().seconds();     
++        timestamp_initial_ = now_();
+ 
+         /// Print that control node started at initial timestamp
+-        RCLCPP_INFO(this->get_logger(), "CONTROL NODE STARTED AT ROS2 NODE TIME: %lu", timestamp_initial_.load());
++        RCLCPP_INFO(this->get_logger(), "Control mission clock started (steady clock).");
+     }
+ 
+     /***********************************************************************************************/
+@@ -85,7 +86,8 @@ namespace _control_
+     /// Funtion that updates the current time when called.
+     void controlNode::updateCurrentTime(){
+         // Udpate local time
+-        time_current_ = this->get_clock()->now().seconds() - timestamp_initial_;
++        time_current_ = std::chrono::duration<double>(
++            now_() - timestamp_initial_).count();
+ 
+         // Update the time in the vehicle object
+         vehicle_ptr->set_controltime(time_current_);
+@@ -205,110 +207,65 @@ namespace _control_
+     /// Definition of the run loop
+     void controlNode::run()
+     {
+-        /// Update the current time at the beginning of every loop
+         updateCurrentTime();
++        const auto state = vehicle_ptr->snapshot();
++        const auto& cfg = flight_params_ptr->odometry_initialization;
++        const bool healthy = state.usable(now_(), cfg.odometry_timeout_s);
++        // Moving/repositioning the aircraft after reference capture requires a
++        // restart rather than arming with an unintended initial displacement.
++        const auto norm3 = [](double x, double y, double z) { return std::sqrt(x*x + y*y + z*z); };
++        const bool arm_ready = healthy &&
++            norm3(state.x, state.y, state.z) <= cfg.max_position_change_m &&
++            norm3(state.vx, state.vy, state.vz) <= cfg.max_linear_speed_m_s &&
++            norm3(state.rollspeed, state.pitchspeed, state.yawspeed) <= cfg.max_angular_speed_rad_s;
++        switch (activation_.step(time_current_.load(), healthy, arm_ready)) {
++        case FlightAction::Prearm:
++            // PX4 requires a stream of offboard heartbeats before mode entry.
++            publish_offboard_control_mode();
++            publish_actuator_motors(0, 0, 0, 0, 0, 0, 0, 0);
++            break;
++        case FlightAction::Arm:
++            publish_offboard_control_mode();
++            publish_actuator_motors(0, 0, 0, 0, 0, 0, 0, 0);
++            publish_vehicle_command(px4_msgs::msg::VehicleCommand::VEHICLE_CMD_DO_SET_MODE,
++                                    ENABLE_CUSTOM_MODE, CUSTOM_MAIN_MODE_OFFBOARD);
++            arm();
++            break;
++        case FlightAction::Idle: {
++            publish_offboard_control_mode();
++            const auto idle = [this](int motor) {
++                if constexpr (_config_param_::PUBLISH_ACTUATOR)
++                    return motor <= motors_in_use ? get_min_thrust() : get_zero_thrust();
++                return get_zero_thrust();
++            };
++            publish_actuator_motors(idle(1), idle(2), idle(3), idle(4),
++                                    idle(5), idle(6), idle(7), idle(8));
++            break;
++        }
++        case FlightAction::Control:
++            compute_and_publish_control(state); // the SAME validated snapshot
++            break;
++        case FlightAction::Disarm:
++        case FlightAction::Finished:
++            // Preserve the existing normal-completion disarm retries.
++            publish_actuator_motors(0, 0, 0, 0, 0, 0, 0, 0);
++            disarm();
++            break;
++        case FlightAction::Abort:
++            report_initialization_fault();
++            // Do not continue stale direct-actuator commands, or force an
++            // airborne disarm. Stop heartbeat too: PX4 offboard-loss takeover.
++            break;
++        }
++    }
+ 
+-        // Debug to screen function
+-        // debug2screen();
+-
+-        // Main control loop state machine logic
+-        switch (offboard_flag_) 
+-        {
+-            case 0: // Logic before arm time
+-                if (time_current_ > flight_params_ptr->arm_time) {
+-                    // Change to Offboard mode
+-                    this->publish_vehicle_command(px4_msgs::msg::VehicleCommand::VEHICLE_CMD_DO_SET_MODE, 
+-                                                            ENABLE_CUSTOM_MODE, CUSTOM_MAIN_MODE_OFFBOARD);
+-                    // Arm the vehicle
+-                    this->arm();
+-
+-                    // Publish a control message to keep the pixhawk satisfied for a constant offboard signal
+-                    publish_offboard_control_mode();
+-                    publish_actuator_motors(get_zero_thrust(),
+-                                            get_zero_thrust(),
+-                                            get_zero_thrust(),
+-                                            get_zero_thrust(),
+-                                            get_zero_thrust(),
+-                                            get_zero_thrust(),
+-                                            get_zero_thrust(),
+-                                            get_zero_thrust());
+-
+-                    // Change the state machine to state 1
+-                    offboard_flag_ = 1;                    
+-                }
+-                break;
+-            // -------------------------------------------------------------
+-            case 1: // Logic after arm time and before start time
+-                if (time_current_ > flight_params_ptr->arm_time && time_current_ < flight_params_ptr->start_time)
+-                {
+-                    // Publish least motor spin on the motors the platform uses (motors_in_use, control_config.hpp)
+-                    publish_offboard_control_mode();
+-
+-                    if constexpr (_config_param_::PUBLISH_ACTUATOR)
+-                    {
+-                        auto idle = [this](int motor) {
+-                            return motor <= motors_in_use ? get_min_thrust() : get_zero_thrust();
+-                        };
+-                        publish_actuator_motors(idle(1), idle(2), idle(3), idle(4),
+-                                                idle(5), idle(6), idle(7), idle(8));
+-                    }
+-                    else
+-                    {
+-                        publish_actuator_motors(get_zero_thrust(),
+-                                                get_zero_thrust(),
+-                                                get_zero_thrust(),
+-                                                get_zero_thrust(),
+-                                                get_zero_thrust(),
+-                                                get_zero_thrust(),
+-                                                get_zero_thrust(),
+-                                                get_zero_thrust());
+-                    }
+-
+-                } else if (time_current_ > flight_params_ptr->start_time) {
+-                    // Change the state machine to state 2
+-                    offboard_flag_ = 2;
+-                }
+-                break;
+-            // -------------------------------------------------------------
+-            case 2: // Logic after start time
+-                // Compute and publish the control command.
+-                compute_and_publish_control();
+-
+-                // If greater than end time. 
+-                if (time_current_ > flight_params_ptr->end_time)
+-                {
+-                    // Change state machine to state 3
+-                    offboard_flag_ = 3;
+-                }
+-
+-                break;
+-            // -------------------------------------------------------------
+-            case 3: // Logic after end time
+-
+-                // Publish zero thrust before disarming the vehicle
+-                publish_actuator_motors(get_zero_thrust(),
+-                                        get_zero_thrust(),
+-                                        get_zero_thrust(),
+-                                        get_zero_thrust(),
+-                                        get_zero_thrust(),
+-                                        get_zero_thrust(),
+-                                        get_zero_thrust(),
+-                                        get_zero_thrust());
+-
+-                // Disarm the vehicle
+-                this->disarm();
+-
+-                // Reaffrim the offboard_flag_ to 3 and wait there
+-                offboard_flag_ = 3;
+-                
+-                break;            
+-            // -------------------------------------------------------------
+-            default:
+-                // Error message for invalid controller choice
+-                FLIGHTSTACK_ERROR("Error: Contol State Machine entered an invalid state. RUN!!!!!");
+-                // Terminate the program
+-                std::exit(EXIT_FAILURE);
+-                break;
++    void controlNode::report_initialization_fault()
++    {
++        if (!initialization_fault_reported_) {
++            RCLCPP_ERROR(get_logger(),
++                "Mission inhibited/aborted: reference, fresh odometry or activation timing invalid. "
++                "No automatic restart. Offboard publications stopped; if armed, PX4 offboard-loss action applies.");
++            initialization_fault_reported_ = true;
+         }
+     }
+ 
+@@ -316,30 +273,42 @@ namespace _control_
+     /*                                  CONTROL COMPUTATION                                        */
+     /***********************************************************************************************/
+     // Add your controller to the switch case statement and the controllers can be picked in the flight_main_params.json
+-    void controlNode::compute_and_publish_control()
++    void controlNode::compute_and_publish_control(const vehicle_state_snapshot& state)
+     {
+         // Update the states and trajectories and compute some matrices.
+-        controller_.update(vehicle_ptr->get_controltime(),
+-                           vehicle_ptr->get_x(),
+-                           vehicle_ptr->get_y(),
+-                           vehicle_ptr->get_z(),
+-                           vehicle_ptr->get_vx(),
+-                           vehicle_ptr->get_vy(),
+-                           vehicle_ptr->get_vz(),
+-                           vehicle_ptr->get_q0(),
+-                           vehicle_ptr->get_q1(),
+-                           vehicle_ptr->get_q2(),
+-                           vehicle_ptr->get_q3(),
+-                           vehicle_ptr->get_roll(),
+-                           vehicle_ptr->get_pitch(),
+-                           vehicle_ptr->get_yaw(),
+-                           vehicle_ptr->get_rollspeed(),
+-                           vehicle_ptr->get_pitchspeed(),
+-                           vehicle_ptr->get_yawspeed());
++        controller_.update(time_current_.load(),
++                           state.x,
++                           state.y,
++                           state.z,
++                           state.vx,
++                           state.vy,
++                           state.vz,
++                           state.q0,
++                           state.q1,
++                           state.q2,
++                           state.q3,
++                           state.roll,
++                           state.pitch,
++                           state.yaw,
++                           state.rollspeed,
++                           state.pitchspeed,
++                           state.yawspeed);
+ 
+         // Process the dynamics and do the integration.
+         controller_.run(get_rk4_timestep());
+ 
++        // A reset or stalled solver may invalidate the input while computing.
++        // Never publish control computed from expired or superseded-frame data.
++        const auto latest = vehicle_ptr->snapshot();
++        const auto now = now_();
++        const double timeout = flight_params_ptr->odometry_initialization.odometry_timeout_s;
++        if (!state.usable(now, timeout) || !latest.usable(now, timeout) ||
++            state.reference_timestamp != latest.reference_timestamp) {
++            activation_.abort();
++            report_initialization_fault();
++            return;
++        }
++
+         // Publish the command if you set it to publish
+         publish_offboard_control_mode();
+         if constexpr (_config_param_::PUBLISH_ACTUATOR)
+@@ -373,4 +342,4 @@ namespace _control_
+     }
+     
+ 
+-}   // namespace _control_
+\ No newline at end of file
++}   // namespace _control_
+diff --git a/src/acsl_flight/src/flight_params/flight_params.cpp b/src/acsl_flight/src/flight_params/flight_params.cpp
+index dac88a3..d45ead8 100644
+--- a/src/acsl_flight/src/flight_params/flight_params.cpp
++++ b/src/acsl_flight/src/flight_params/flight_params.cpp
+@@ -57,6 +57,26 @@ namespace _flight_params_
+         read.weatherApp = j["FlightMainParams"]["weatherApp"];
+         read.controller_rate = j["FlightMainParams"]["controller_rate"];
+ 
++        // Optional for backward-compatible mission files. References are in
++        // the chosen control frame, including the polynomial trajectory.
++        if (j.contains("OdometryInitialization")) {
++            const auto& o = j.at("OdometryInitialization");
++            auto& cfg = read.odometry_initialization;
++            cfg.control_frame = o.value("control_frame", cfg.control_frame);
++            cfg.stable_window_s = o.value("stable_window_s", cfg.stable_window_s);
++            const int count = o.value("min_samples", static_cast<int>(cfg.min_samples));
++            if (count < 2) throw std::invalid_argument("OdometryInitialization.min_samples must be >= 2");
++            cfg.min_samples = static_cast<unsigned>(count);
++            cfg.odometry_timeout_s = o.value("odometry_timeout_s", cfg.odometry_timeout_s);
++            cfg.max_linear_speed_m_s = o.value("max_linear_speed_m_s", cfg.max_linear_speed_m_s);
++            cfg.max_angular_speed_rad_s = o.value("max_angular_speed_rad_s", cfg.max_angular_speed_rad_s);
++            cfg.max_position_change_m = o.value("max_position_change_m", cfg.max_position_change_m);
++            cfg.max_attitude_change_rad = o.value("max_attitude_change_rad", cfg.max_attitude_change_rad);
++            if (o.value("trajectory_frame", std::string("control")) != "control")
++                throw std::invalid_argument("Trajectory coefficients must be expressed in the selected control frame");
++        }
++        read.odometry_initialization.validate();
++
+         // Motor failure emulation (optional section: disabled if it is missing)
+         if (j.contains("MotorFailureParams")) {
+             const auto& mf = j["MotorFailureParams"];
+@@ -211,4 +231,4 @@ namespace _flight_params_
+         return piecewise_polynomial_trajectory_info_;
+     }
+ 
+-}
+\ No newline at end of file
++}
+diff --git a/src/acsl_flight/src/read_pix/read_pix.cpp b/src/acsl_flight/src/read_pix/read_pix.cpp
+index 6cad702..f749d6f 100644
+--- a/src/acsl_flight/src/read_pix/read_pix.cpp
++++ b/src/acsl_flight/src/read_pix/read_pix.cpp
+@@ -35,301 +35,51 @@
+  **********************************************************************************************************************/
+ 
+ #include "read_pix.hpp"
+-
+-namespace _read_pix_
+-{
+-    /***********************************************************************************************/
+-    /*                                  NODE CONSTRUCTOR                                           */
+-    /***********************************************************************************************/
+-    read_odometryNode::read_odometryNode(vehicle_states* d, flight_params* p)
+-    : rclcpp::Node("read_odometry_node"), vehicle_ptr(d), flight_params_ptr(p)
+-    {
+-        using std::placeholders::_1;
+-
+-        // Quality of Service initialization for subscription of odometry data.
+-        rmw_qos_profile_t qos_profile = rmw_qos_profile_sensor_data;
+-        auto qos = rclcpp::QoS(rclcpp::QoSInitialization(qos_profile.history, 5), qos_profile);
+-
+-        /// Create the odometry subscription
+-        odometry_subscription_ = this->create_subscription<px4_msgs::msg::VehicleOdometry>(
+-            "/fmu/out/vehicle_odometry", qos, 
+-            std::bind(&read_odometryNode::odometry_callback_,this, 
+-            _1));
+-
+-        // Check if we are running RTK GPS. IF so do not want to zero the yaw data.
+-        if (!flight_params_ptr->mocap && !flight_params_ptr->vio) 
+-        { 
+-            stateMachine.zeroAcq = false;       // Correction data has not been acquired yet
+-            stateMachine.zeroPos = true;        // Zero the position
+-            stateMachine.zeroYaw = false;       // Do not zero the yaw
+-        }
+-        else
+-        {
+-            stateMachine.zeroAcq = false;       // Correction data has not been acquired yet
+-            stateMachine.zeroPos = true;        // Zero the position
+-            stateMachine.zeroYaw = true;        // Zero the yaw
+-        }
+-
++#include <functional>
++#include <memory>
++
++namespace _read_pix_ {
++read_odometryNode::read_odometryNode(vehicle_states* d, flight_params* p, ClockNow now)
++    : rclcpp::Node("read_odometry_node"), vehicle_ptr(d),
++      frame_(p->odometry_initialization, p->odometry_initialization.zero_heading(p->mocap, p->vio)),
++      now_(std::move(now)) {
++    auto qos = rclcpp::QoS(rclcpp::QoSInitialization(rmw_qos_profile_sensor_data.history, 1),
++                          rmw_qos_profile_sensor_data);
++    odometry_subscription_ = create_subscription<px4_msgs::msg::VehicleOdometry>(
++        "/fmu/out/vehicle_odometry", qos,
++        std::bind(&read_odometryNode::odometry_callback_, this, std::placeholders::_1));
++    RCLCPP_INFO(get_logger(), "Control frame: %s. Trajectory coordinates use this frame.",
++        p->odometry_initialization.zero_heading(p->mocap, p->vio) ? "startup heading" : "incoming world axes");
++}
++
++void read_odometryNode::odometry_callback_(const px4_msgs::msg::VehicleOdometry::UniquePtr msg) {
++    OdometryInput in;
++    in.timestamp = msg->timestamp;
++    in.timestamp_sample = msg->timestamp_sample;
++    in.pose_frame = msg->pose_frame;
++    in.velocity_frame = msg->velocity_frame;
++    in.reset_counter = msg->reset_counter;
++    in.position = Eigen::Vector3d(msg->position[0], msg->position[1], msg->position[2]);
++    in.velocity = Eigen::Vector3d(msg->velocity[0], msg->velocity[1], msg->velocity[2]);
++    in.orientation = Eigen::Quaterniond(msg->q[0], msg->q[1], msg->q[2], msg->q[3]);
++    in.omega_body = Eigen::Vector3d(msg->angular_velocity[0], msg->angular_velocity[1], msg->angular_velocity[2]);
++
++    vehicle_state_snapshot state;
++    if (!frame_.process(in, now_(), state)) return;
++    vehicle_ptr->publish_snapshot(state);
++    if (state.reference_ready && !capture_reported_) {
++        RCLCPP_INFO(get_logger(),
++            "Frozen control reference: sample=%llu, p=(%.6f, %.6f, %.6f), yaw=%.6f rad, frame=%u, reset=%u",
++            static_cast<unsigned long long>(state.reference_timestamp),
++            state.initial_position_world[0], state.initial_position_world[1], state.initial_position_world[2],
++            state.initial_yaw_world, static_cast<unsigned>(state.pose_frame),
++            static_cast<unsigned>(state.reset_counter));
++        capture_reported_ = true;
+     }
+-
+-
+-    /***********************************************************************************************/
+-    /*                                  HELPER FUNCTIONS                                           */
+-    /***********************************************************************************************/
+-    // Function for calculating the euler angles
+-    // Computing Euler Angles from the unit quaternion following a 3-2-1 rotation sequence
+-    //   The Euler Angles are ordered as: roll, pitch, yaw
+-    //   For reference:
+-    //     - https://github.com/PX4/PX4-Matrix/blob/master/matrix/Euler.hpp
+-    //     - https://github.com/PX4/PX4-Matrix/blob/master/matrix/Dcm.hpp
+-    std::array<double, 3> read_odometryNode::quaternionToEulerAnglesRPY(double q0, double q1, double q2, double q3)
+-    {
+-        std::array<double, 3> output;
+-        
+-        // Compute elements of Direction Cosine Matrix (DCM) from quaternion
+-        double a = q0;
+-        double b = q1;
+-        double c = q2;
+-        double d = q3;
+-        double aa = a * a;
+-        double ab = a * b;
+-        double ac = a * c;
+-        double ad = a * d;
+-        double bb = b * b;
+-        double bc = b * c;
+-        double bd = b * d;
+-        double cc = c * c;
+-        double cd = c * d;
+-        double dd = d * d;
+-
+-        // Compute DCM elements
+-        double dcm00 = aa + bb - cc - dd;
+-        // double dcm01 = 2 * (bc - ad); // not needed by the algorithm
+-        double dcm02 = 2 * (ac + bd);
+-        double dcm10 = 2 * (bc + ad);
+-        // double dcm11 = aa - bb + cc - dd; // not needed by the algorithm
+-        double dcm12 = 2 * (cd - ab);
+-        double dcm20 = 2 * (bd - ac);
+-        double dcm21 = 2 * (ab + cd);
+-        double dcm22 = aa - bb - cc + dd;
+-
+-        // Clamp the value of dcm20 to the range [-1, 1] to avoid domain errors with asinf
+-        if (dcm20 < -1.0) dcm20 = -1.0;
+-        if (dcm20 > 1.0) dcm20 = 1.0;
+-
+-        // Compute the Euler angles from DCM
+-        output[1] = asin(-dcm20); // Pitch
+-
+-        // Handle gimbal lock cases
+-        if (fabs(output[1] - M_PI / 2) < 1.0e-3) {
+-            output[0] = 0.0; // Roll
+-            output[2] = atan2(dcm12, dcm02); // Yaw
+-        } else if (fabs(output[1] + M_PI / 2) < 1.0e-3) {
+-            output[0] = 0.0; // Roll
+-            output[2] = atan2(-dcm12, -dcm02); // Yaw
+-        } else {
+-            output[0] = atan2(dcm21, dcm22); // Roll
+-            output[2] = atan2(dcm10, dcm00); // Yaw
+-        }
+-
+-
+-        return output;
+-        
++    if (state.reference_fault && !fault_reported_) {
++        RCLCPP_ERROR(get_logger(), "Odometry reference discontinuity (status=%d); restart required.",
++                     static_cast<int>(frame_.status()));
++        fault_reported_ = true;
+     }
+-
+-    /***********************************************************************************************/
+-    /*                                  CALLBACK FUNCTION                                          */
+-    /***********************************************************************************************/
+-    void read_odometryNode::odometry_callback_(const px4_msgs::msg::VehicleOdometry::UniquePtr msg)
+-    {
+-        // NOTE:
+-        // If using mocap or VIO, we perform zeroing of the yaw (heading).
+-        // However, if the system is using RTK for inertial positioning, 
+-        // heading and x-y position are not decoupled. Zeroing the heading
+-        // in the flight stack in this case can result in crashes.
+-
+-        // Cache bitmask for the different state machine configurations | bit 1 - Correction data acquired | bit 2 - Zero Pos | bit 3 - Zero Yaw
+-        ReadMachineState bitmask = stateMachine.getState();
+-
+-        // STATE 1 : Collecting correction data for both position and yaw -------------------------------------------------------------------------
+-        if ( bitmask == ReadMachineState::ACQUIRE_POS_YAW_CORRECTION )
+-        {
+-            // Store the intial position values
+-            stateMachine.corrections.x = msg->position[0];
+-            stateMachine.corrections.y = msg->position[1];
+-            stateMachine.corrections.z = msg->position[2];
+-
+-            // Compute the initial orientation
+-            stateMachine.corrections.EulerRPY = quaternionToEulerAnglesRPY(msg->q[0], msg->q[1], msg->q[2], msg->q[3]);
+-
+-            // Cache the intial orientation
+-            stateMachine.corrections.roll = stateMachine.corrections.EulerRPY[0];
+-            stateMachine.corrections.pitch = stateMachine.corrections.EulerRPY[1];
+-            stateMachine.corrections.yaw = stateMachine.corrections.EulerRPY[2];
+-
+-            // Cache the quaternion offset in yaw
+-            stateMachine.corrections.yaw_quaternion = Quaterniond(cos(stateMachine.corrections.yaw/2.0),
+-                                                                  0.0,
+-                                                                  0.0,
+-                                                                  sin(stateMachine.corrections.yaw/2.0));
+-
+-            // Load in the quaternion reading from the pixhawk
+-            quaternion_pix = Quaterniond(msg->q[0], msg->q[1], msg->q[2], msg->q[3]);
+-
+-            // Zero the quaternion in yaw by post-multiplying with inverse of yaw quaternion
+-            zeroed_quaternion = quaternion_pix*stateMachine.corrections.yaw_quaternion.inverse();
+-
+-            // Convert the zerod quaternion to euler
+-            EulerRPY = quaternionToEulerAnglesRPY(zeroed_quaternion.w(),
+-                                                  zeroed_quaternion.x(),
+-                                                  zeroed_quaternion.y(),
+-                                                  zeroed_quaternion.z());
+-
+-            // ------------------------------------------------------------- > Set Values < --
+-            // Set the initial values as zero in the vehicle class where needed.
+-            vehicle_ptr->set_pixhawktime(msg->timestamp);
+-            vehicle_ptr->set_x(0.0);                                      // We zero in the position in x 
+-            vehicle_ptr->set_y(0.0);                                      // We zero in the position in y
+-            vehicle_ptr->set_z(0.0);                                      // We zero in the position in z
+-            vehicle_ptr->set_vx(0.0);                                     // We zero in the velocity in x
+-            vehicle_ptr->set_vy(0.0);                                     // We zero in the velocity in y
+-            vehicle_ptr->set_vz(0.0);                                     // We zero in the velocity in z
+-            vehicle_ptr->set_q0(zeroed_quaternion.w());                   // We zero in the yaw of the quaternion
+-            vehicle_ptr->set_q1(zeroed_quaternion.x());                   // We zero in the yaw of the quaternion
+-            vehicle_ptr->set_q2(zeroed_quaternion.y());                   // We zero in the yaw of the quaternion
+-            vehicle_ptr->set_q3(zeroed_quaternion.z());                   // We zero in the yaw of the quaternion
+-            vehicle_ptr->set_rollspeed(0.0);                              // We zero in the rollspeed
+-            vehicle_ptr->set_pitchspeed(0.0);                             // We zero in the pitchspeed
+-            vehicle_ptr->set_yawspeed(0.0);                               // We zero in the yawspeed
+-            vehicle_ptr->set_roll(EulerRPY[0]);                           // We still pass the roll onto the state
+-            vehicle_ptr->set_pitch(EulerRPY[1]);                          // We still pass the pitch onto the state
+-            vehicle_ptr->set_yaw(0.0);                                    // We zero in the heading. 
+-        }
+-
+-        // STATE 2 : Collecting correction data for only position and not yaw -------------------------------------------------------------------------
+-        else if ( bitmask == ReadMachineState::ACQUIRE_POS_CORRECTION )
+-        {
+-            // Store the initial position values
+-            stateMachine.corrections.x = msg->position[0];
+-            stateMachine.corrections.y = msg->position[1];
+-            stateMachine.corrections.z = msg->position[2];
+-
+-            // Load in the quaternion from the pixhawk
+-            quaternion_pix = Quaterniond(msg->q[0],
+-                                         msg->q[1],
+-                                         msg->q[2],
+-                                         msg->q[3]);
+-
+-            // Convert the quaternion to Euler angles
+-            EulerRPY = quaternionToEulerAnglesRPY(quaternion_pix.w(),
+-                                                  quaternion_pix.x(),
+-                                                  quaternion_pix.y(),
+-                                                  quaternion_pix.z());
+-
+-            // ------------------------------------------------------------- > Set Values < --
+-            // Set the initial values as zero in the vehicle class where needed.
+-            vehicle_ptr->set_pixhawktime(msg->timestamp);
+-            vehicle_ptr->set_x(0.0);                                      // We zero in the position in x 
+-            vehicle_ptr->set_y(0.0);                                      // We zero in the position in y
+-            vehicle_ptr->set_z(0.0);                                      // We zero in the position in z
+-            vehicle_ptr->set_vx(0.0);                                     // We zero in the velocity in x
+-            vehicle_ptr->set_vy(0.0);                                     // We zero in the velocity in y
+-            vehicle_ptr->set_vz(0.0);                                     // We zero in the velocity in z
+-            vehicle_ptr->set_q0(quaternion_pix.w());                      // We pass on the orientation data
+-            vehicle_ptr->set_q1(quaternion_pix.x());                      // We pass on the orientation data
+-            vehicle_ptr->set_q2(quaternion_pix.y());                      // We pass on the orientation data
+-            vehicle_ptr->set_q3(quaternion_pix.z());                      // We pass on the orientation data
+-            vehicle_ptr->set_rollspeed(0.0);                              // We zero in the rollspeed
+-            vehicle_ptr->set_pitchspeed(0.0);                             // We zero in the pitchspeed
+-            vehicle_ptr->set_yawspeed(0.0);                               // We zero in the yawspeed
+-            vehicle_ptr->set_roll(EulerRPY[0]);                           // We still pass the roll onto the state
+-            vehicle_ptr->set_pitch(EulerRPY[1]);                          // We still pass the pitch onto the state
+-            vehicle_ptr->set_yaw(EulerRPY[2]);                            // We still pass the yaw onto the state 
+-
+-        }
+-
+-        // STATE 3 : Correcting both position and yaw data --------------------------------------------------------------------------------------------
+-        else if ( bitmask == ReadMachineState::ZERO_POS_YAW_CORRECTION)
+-        {
+-            // ------------------------------------------------------------- > Calculations < --
+-            // Load in the quaternion from the pixhawk
+-            quaternion_pix = Quaterniond(msg->q[0],
+-                                         msg->q[1],
+-                                         msg->q[2],
+-                                         msg->q[3]);
+-
+-            // Zero the quaternion in yaw by post-multiplying with inverse of yaw quaternion
+-            zeroed_quaternion = quaternion_pix*stateMachine.corrections.yaw_quaternion.inverse();
+-            
+-            // Convert quaternions to euler
+-            EulerRPY = quaternionToEulerAnglesRPY(zeroed_quaternion.w(),
+-                                                  zeroed_quaternion.x(),
+-                                                  zeroed_quaternion.y(),
+-                                                  zeroed_quaternion.z());
+-
+-            // ------------------------------------------------------------- > Set Values < --
+-            // Modify the data in the vehicle object in flight_bride atomically
+-            vehicle_ptr->set_pixhawktime(msg->timestamp);
+-            vehicle_ptr->set_x(msg->position[0]  - stateMachine.corrections.x); // We zero in the position in x 
+-            vehicle_ptr->set_y(msg->position[1]  - stateMachine.corrections.y); // We zero in the position in y
+-            vehicle_ptr->set_z(msg->position[2]  - stateMachine.corrections.z); // We zero in the position in z
+-            vehicle_ptr->set_vx(msg->velocity[0]);
+-            vehicle_ptr->set_vy(msg->velocity[1]);
+-            vehicle_ptr->set_vz(msg->velocity[2]);
+-            vehicle_ptr->set_q0(zeroed_quaternion.w());                         // We zero in the yaw of the quaternion
+-            vehicle_ptr->set_q1(zeroed_quaternion.x());                         // We zero in the yaw of the quaternion
+-            vehicle_ptr->set_q2(zeroed_quaternion.y());                         // We zero in the yaw of the quaternion
+-            vehicle_ptr->set_q3(zeroed_quaternion.z());                         // We zero in the yaw of the quaternion
+-            vehicle_ptr->set_rollspeed(msg->angular_velocity[0]);
+-            vehicle_ptr->set_pitchspeed(msg->angular_velocity[1]);
+-            vehicle_ptr->set_yawspeed(msg->angular_velocity[2]);
+-            vehicle_ptr->set_roll(EulerRPY[0]);
+-            vehicle_ptr->set_pitch(EulerRPY[1]);
+-            vehicle_ptr->set_yaw(EulerRPY[2]);                                  // We zero in the heading using the quaternion. 
+-        }
+-
+-        // STATE 4: Correcting only position data and not yaw data ------------------------------------------------------------------------------------
+-        else if ( bitmask == ReadMachineState::ZERO_POS_CORRECTION )
+-        {
+-            // ------------------------------------------------------------- > Calculations < --
+-            // Load in the quaternion from the pixhawk
+-            quaternion_pix = Quaterniond(msg->q[0],
+-                msg->q[1],
+-                msg->q[2],
+-                msg->q[3]);
+-
+-            // Convert the quaternion to Euler angles
+-            EulerRPY = quaternionToEulerAnglesRPY(quaternion_pix.w(),
+-                                                  quaternion_pix.x(),
+-                                                  quaternion_pix.y(),
+-                                                  quaternion_pix.z());
+-
+-            // ------------------------------------------------------------- > Set Values < --
+-            // Modify the data in the vehicle object in flight_bride atomically
+-            vehicle_ptr->set_pixhawktime(msg->timestamp);
+-            vehicle_ptr->set_x(msg->position[0]  - stateMachine.corrections.x); // We zero in the position in x 
+-            vehicle_ptr->set_y(msg->position[1]  - stateMachine.corrections.y); // We zero in the position in y
+-            vehicle_ptr->set_z(msg->position[2]  - stateMachine.corrections.z); // We zero in the position in z
+-            vehicle_ptr->set_vx(msg->velocity[0]);
+-            vehicle_ptr->set_vy(msg->velocity[1]);
+-            vehicle_ptr->set_vz(msg->velocity[2]);
+-            vehicle_ptr->set_q0(quaternion_pix.w());                         
+-            vehicle_ptr->set_q1(quaternion_pix.x());                         
+-            vehicle_ptr->set_q2(quaternion_pix.y());                         
+-            vehicle_ptr->set_q3(quaternion_pix.z());                         
+-            vehicle_ptr->set_rollspeed(msg->angular_velocity[0]);
+-            vehicle_ptr->set_pitchspeed(msg->angular_velocity[1]);
+-            vehicle_ptr->set_yawspeed(msg->angular_velocity[2]);
+-            vehicle_ptr->set_roll(EulerRPY[0]);
+-            vehicle_ptr->set_pitch(EulerRPY[1]);
+-            vehicle_ptr->set_yaw(EulerRPY[2]);                                  
+-        }
+-
+-        // --------------------------------------------------------------------------------------------------------------------------------------------
+-        // If greater than the controller start time. Set the correction data Acquisition bit to true 
+-        // to signify that the correction data has been acquired.
+-        if (!stateMachine.zeroAcq && vehicle_ptr->get_controltime() > flight_params_ptr->start_time) {stateMachine.zeroAcq = true;}
+-        
+-    }
+-
+-}  // namespace read_pix
+\ No newline at end of file
++}
++} // namespace _read_pix_
+diff --git a/src/acsl_flight/src/vehicle_class/vehicle_class.cpp b/src/acsl_flight/src/vehicle_class/vehicle_class.cpp
+index c513d51..7b1d088 100644
+--- a/src/acsl_flight/src/vehicle_class/vehicle_class.cpp
++++ b/src/acsl_flight/src/vehicle_class/vehicle_class.cpp
+@@ -36,76 +36,174 @@
+ 
+ #include "vehicle_class.hpp"
+ 
+-// Getter and setter functions for Pixhawk timestamp
+-uint64_t vehicle_states::get_pixhawktime() const { return pixtime.load(std::memory_order_acquire); }
+-void vehicle_states::set_pixhawktime(uint64_t value) { pixtime.store(value, std::memory_order_release); }
+-
+-// Getter and setter functions for control Node time
+-double vehicle_states::get_controltime() const { return control_time.load(std::memory_order_acquire); }
+-void vehicle_states::set_controltime(double value) { control_time.store(value, std::memory_order_release); }
+-
+-// Getter and setter functions for x
+-double vehicle_states::get_x() const { return x.load(std::memory_order_acquire); }
+-void vehicle_states::set_x(double value) { x.store(value, std::memory_order_release); }
+-
+-// Getter and setter functions for y
+-double vehicle_states::get_y() const { return y.load(std::memory_order_acquire); }
+-void vehicle_states::set_y(double value) { y.store(value, std::memory_order_release); }
+-
+-// Getter and setter functions for z
+-double vehicle_states::get_z() const { return z.load(std::memory_order_acquire); }
+-void vehicle_states::set_z(double value) { z.store(value, std::memory_order_release); }
+-
+-// Getter and setter functions for q0
+-double vehicle_states::get_q0() const { return q0.load(std::memory_order_acquire); }
+-void vehicle_states::set_q0(double value) { q0.store(value, std::memory_order_release); }
+-
+-// Getter and setter functions for q1
+-double vehicle_states::get_q1() const { return q1.load(std::memory_order_acquire); }
+-void vehicle_states::set_q1(double value) { q1.store(value, std::memory_order_release); }
+-
+-// Getter and setter functions for q2
+-double vehicle_states::get_q2() const { return q2.load(std::memory_order_acquire); }
+-void vehicle_states::set_q2(double value) { q2.store(value, std::memory_order_release); }
+-
+-// Getter and setter functions for q3
+-double vehicle_states::get_q3() const { return q3.load(std::memory_order_acquire); }
+-void vehicle_states::set_q3(double value) { q3.store(value, std::memory_order_release); }
+-
+-// Getter and setter functions for vx
+-double vehicle_states::get_vx() const { return vx.load(std::memory_order_acquire); }
+-void vehicle_states::set_vx(double value) { vx.store(value, std::memory_order_release); }
+-
+-// Getter and setter functions for vy
+-double vehicle_states::get_vy() const { return vy.load(std::memory_order_acquire); }
+-void vehicle_states::set_vy(double value) { vy.store(value, std::memory_order_release); }
+-
+-// Getter and setter functions for vz
+-double vehicle_states::get_vz() const { return vz.load(std::memory_order_acquire); }
+-void vehicle_states::set_vz(double value) { vz.store(value, std::memory_order_release); }
+-
+-// Getter and setter functions for rollspeed
+-double vehicle_states::get_rollspeed() const { return rollspeed.load(std::memory_order_acquire); }
+-void vehicle_states::set_rollspeed(double value) { rollspeed.store(value, std::memory_order_release); }
+-
+-// Getter and setter functions for pitchspeed
+-double vehicle_states::get_pitchspeed() const { return pitchspeed.load(std::memory_order_acquire); }
+-void vehicle_states::set_pitchspeed(double value) { pitchspeed.store(value, std::memory_order_release); }
+-
+-// Getter and setter functions for yawspeed
+-double vehicle_states::get_yawspeed() const { return yawspeed.load(std::memory_order_acquire); }
+-void vehicle_states::set_yawspeed(double value) { yawspeed.store(value, std::memory_order_release); }
+-
+-// Getter and setter function for roll
+-double vehicle_states::get_roll() const { return roll.load(std::memory_order_acquire); }
+-void vehicle_states::set_roll(double value) { roll.store(value, std::memory_order_release); }
+-
+-// Getter and setter function for pitch
+-double vehicle_states::get_pitch() const { return pitch.load(std::memory_order_acquire); }
+-void vehicle_states::set_pitch(double value) { pitch.store(value, std::memory_order_release); }
+-
+-// Getter and setter function for yaw
+-double vehicle_states::get_yaw() const { return yaw.load(std::memory_order_acquire); }
+-void vehicle_states::set_yaw(double value) { yaw.store(value, std::memory_order_release); }
+-
++vehicle_states::vehicle_states(uint64_t initial_pix_time, double initial_control_time,
++    double initial_x, double initial_y, double initial_z,
++    double initial_q0, double initial_q1, double initial_q2, double initial_q3,
++    double initial_vx, double initial_vy, double initial_vz,
++    double initial_rollspeed, double initial_pitchspeed, double initial_yawspeed,
++    double initial_roll, double initial_pitch, double initial_yaw)
++    : control_time_(initial_control_time) {
++    state_.pixhawktime = initial_pix_time;
++    state_.x = initial_x;
++    state_.y = initial_y;
++    state_.z = initial_z;
++    state_.q0 = initial_q0;
++    state_.q1 = initial_q1;
++    state_.q2 = initial_q2;
++    state_.q3 = initial_q3;
++    state_.vx = initial_vx;
++    state_.vy = initial_vy;
++    state_.vz = initial_vz;
++    state_.rollspeed = initial_rollspeed;
++    state_.pitchspeed = initial_pitchspeed;
++    state_.yawspeed = initial_yawspeed;
++    state_.roll = initial_roll;
++    state_.pitch = initial_pitch;
++    state_.yaw = initial_yaw;
++}
++
++vehicle_state_snapshot vehicle_states::snapshot() const {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    return state_;
++}
++void vehicle_states::publish_snapshot(const vehicle_state_snapshot& value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_ = value;
++}
++uint64_t vehicle_states::get_pixhawktime() const { return snapshot().pixhawktime; }
++void vehicle_states::set_pixhawktime(uint64_t value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_.pixhawktime = value;
++    state_.valid = false;
++    state_.reference_ready = false;
++}
++double vehicle_states::get_controltime() const { return control_time_.load(std::memory_order_acquire); }
++void vehicle_states::set_controltime(double value) { control_time_.store(value, std::memory_order_release); }
++double vehicle_states::get_x() const { return snapshot().x; }
++void vehicle_states::set_x(double value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_.x = value;
++    state_.valid = false;
++    state_.reference_ready = false;
++}
++
++double vehicle_states::get_y() const { return snapshot().y; }
++void vehicle_states::set_y(double value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_.y = value;
++    state_.valid = false;
++    state_.reference_ready = false;
++}
++
++double vehicle_states::get_z() const { return snapshot().z; }
++void vehicle_states::set_z(double value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_.z = value;
++    state_.valid = false;
++    state_.reference_ready = false;
++}
++
++double vehicle_states::get_q0() const { return snapshot().q0; }
++void vehicle_states::set_q0(double value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_.q0 = value;
++    state_.valid = false;
++    state_.reference_ready = false;
++}
++
++double vehicle_states::get_q1() const { return snapshot().q1; }
++void vehicle_states::set_q1(double value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_.q1 = value;
++    state_.valid = false;
++    state_.reference_ready = false;
++}
++
++double vehicle_states::get_q2() const { return snapshot().q2; }
++void vehicle_states::set_q2(double value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_.q2 = value;
++    state_.valid = false;
++    state_.reference_ready = false;
++}
++
++double vehicle_states::get_q3() const { return snapshot().q3; }
++void vehicle_states::set_q3(double value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_.q3 = value;
++    state_.valid = false;
++    state_.reference_ready = false;
++}
++
++double vehicle_states::get_vx() const { return snapshot().vx; }
++void vehicle_states::set_vx(double value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_.vx = value;
++    state_.valid = false;
++    state_.reference_ready = false;
++}
++
++double vehicle_states::get_vy() const { return snapshot().vy; }
++void vehicle_states::set_vy(double value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_.vy = value;
++    state_.valid = false;
++    state_.reference_ready = false;
++}
++
++double vehicle_states::get_vz() const { return snapshot().vz; }
++void vehicle_states::set_vz(double value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_.vz = value;
++    state_.valid = false;
++    state_.reference_ready = false;
++}
++
++double vehicle_states::get_rollspeed() const { return snapshot().rollspeed; }
++void vehicle_states::set_rollspeed(double value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_.rollspeed = value;
++    state_.valid = false;
++    state_.reference_ready = false;
++}
++
++double vehicle_states::get_pitchspeed() const { return snapshot().pitchspeed; }
++void vehicle_states::set_pitchspeed(double value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_.pitchspeed = value;
++    state_.valid = false;
++    state_.reference_ready = false;
++}
++
++double vehicle_states::get_yawspeed() const { return snapshot().yawspeed; }
++void vehicle_states::set_yawspeed(double value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_.yawspeed = value;
++    state_.valid = false;
++    state_.reference_ready = false;
++}
++
++double vehicle_states::get_roll() const { return snapshot().roll; }
++void vehicle_states::set_roll(double value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_.roll = value;
++    state_.valid = false;
++    state_.reference_ready = false;
++}
++
++double vehicle_states::get_pitch() const { return snapshot().pitch; }
++void vehicle_states::set_pitch(double value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_.pitch = value;
++    state_.valid = false;
++    state_.reference_ready = false;
++}
++
++double vehicle_states::get_yaw() const { return snapshot().yaw; }
++void vehicle_states::set_yaw(double value) {
++    std::lock_guard<std::mutex> lock(state_mutex_);
++    state_.yaw = value;
++    state_.valid = false;
++    state_.reference_ready = false;
++}
+ 
+diff --git a/docs/Common-Frame-Initialization.md b/docs/Common-Frame-Initialization.md
+new file mode 100644
+index 0000000..f075e98
+--- /dev/null
++++ b/docs/Common-Frame-Initialization.md
+@@ -0,0 +1,186 @@
++# Common control-frame initialization
++
++This implementation serves **QUADM, QRBP and X8** through the normal-flight
++odometry and control nodes. It fixes the shared startup-heading transformation,
++state handoff and activation gate. Controller-specific laws and gains are not
++changed.
++
++## Frame contract
++
++Let N be the incoming gravity-aligned world frame and B the physical body FRD
++frame. The PX4 quaternion is body-to-world. Define a local control frame L using
++the captured world position p0 and heading psi0:
++
++| Mode | World-to-control rotation Q | Position | Orientation |
++|---|---|---|---|
++| startup_heading | Rz(-psi0) | Q (pN - p0) | Q R_NB |
++| world | Identity | pN - p0 | R_NB |
++
++World-frame velocity is transformed by Q. BODY_FRD velocity is first converted
++using the measured body-to-world quaternion. Physical body angular rates are
++passed through unchanged. Body inertia, actuator allocation and gravity remain
++in their existing physical conventions.
++
++The quaternion correction is **left multiplication**, q_LB = q_LN * q_NB.
++Roll and pitch are retained; every published Euler angle is derived from q_LB.
++No Euler component or measured rate is independently forced to zero.
++
++Accepted input combinations:
++
++| pose_frame | velocity_frame | Interpretation |
++|---|---|---|
++| NED | NED | Position, orientation and velocity share N |
++| FRD world | FRD world | Position, orientation and velocity share the arbitrary-heading world frame |
++| NED or FRD world | BODY_FRD | Linear velocity is converted from physical body axes |
++
++Unknown frames and mixed NED/FRD-world combinations are rejected because their
++relative heading is not given by the message.
++
++## Trajectory coordinates are explicit
++
++The polynomial trajectory is authored in the **selected control frame**.
++Position, velocity, acceleration and heading references generated from that
++trajectory therefore already share the measurement frame; there is no second,
++implicit rotation of the trajectory.
++
++In startup_heading mode, positive local x follows the captured heading.
++Consequently, horizontal paths rotate with the launch heading. Existing routes
++intended to follow fixed incoming-world axes should use world mode or be
++converted to the local frame before use. Absolute world-coordinate paths also
++require conversion to displacement from p0; changing this setting is not a
++geographic waypoint conversion.
++
++In world mode, yaw zero means incoming-world yaw zero, not initial vehicle
++heading. For a heading relative to startup, its world reference must include
++psi0. External wind/reference vectors must also use the selected frame.
++
++## Configuration
++
++The optional OdometryInitialization JSON section accepts:
++
++| Key | Default | Meaning |
++|---|---:|---|
++| control_frame | auto | auto, startup_heading or world |
++| trajectory_frame | control | Only control is accepted |
++| stable_window_s | 1.0 | Continuous stationary acquisition interval |
++| min_samples | 20 | Minimum distinct samples in that interval |
++| odometry_timeout_s | 0.25 | Maximum receipt age and allowed acquisition gap |
++| max_linear_speed_m_s | 0.15 | Stationary acquisition / arming speed limit |
++| max_angular_speed_rad_s | 0.15 | Stationary acquisition / arming rate limit |
++| max_position_change_m | 0.05 | Acquisition displacement and prearm origin-displacement limit |
++| max_attitude_change_rad | 0.0872664626 | Acquisition attitude change limit, approximately 5 degrees |
++
++auto chooses startup_heading when mocap or VIO is enabled and world otherwise.
++The choice can be overridden without changing the localization source.
++Legacy JSON files without this section receive the defaults.
++
++Positive finite limits, at least two samples, an acquisition window at least as
++long as the timeout, and a meaningful attitude-change threshold are required.
++The defaults are engineering choices for validation on the deployed sensor
++stream; noisy measurements may inhibit capture rather than start control with an
++unreliable reference.
++
++## Acquisition and state handoff
++
++1. Validate finite position, linear velocity, angular velocity and quaternion.
++   Reject gross quaternion norms outside [0.5, 1.5]; normalize accepted samples.
++2. Accept monotonically increasing sample timestamps. Duplicates and reordered
++   older samples do not refresh the receipt time. If timestamp_sample is zero,
++   timestamp is used. A sample timestamp in the future relative to its message,
++   or older than the configured timeout within the PX4 clock, is rejected.
++3. Require stationary speeds, bounded position/orientation changes, and a
++   continuous window in **both source and local steady-clock time**. A queued
++   message burst cannot stand in for the elapsed stationary interval.
++4. Capture p0 and psi0 once at the end of that window. Startup-heading capture
++   also requires the horizontal body-forward projection to have norm >= 0.1,
++   avoiding an ill-defined heading near a vertical attitude.
++5. Publish a complete corrected snapshot under one mutex. The controller reads
++   exactly one snapshot for all its inputs. Scalar getters remain available for
++   compatibility; scalar setters invalidate readiness and must not publish
++   flight-control state.
++
++Capture is independent of the control start time. Frozen capture metadata is
++logged: source timestamp, p0, psi0, input pose frame and estimator reset counter.
++The source reference remains fixed during flight.
++
++A source frame/reset change before capture restarts acquisition. A pose-frame
++change or reset_counter change after capture is latched as a reference fault.
++The process must be restarted to establish a new frame; there is no in-flight
++automatic recentering.
++
++Freshness additionally uses local steady-clock receipt age. No claim is made
++that this detects a constant upstream transport delay without clock
++synchronization; replay and transport latency must be validated on the target.
++
++## Activation and faults
++
++The mission clock now uses steady_clock rather than an integer-truncated ROS
++timestamp. The existing configured arm/start/end schedule is retained.
++
++- Before arm time, stream offboard heartbeats and zero motor commands.
++- Require a continuous prearm stream of at least one second, a captured fresh
++  state, small displacement from the captured origin and stationary speed/rates
++  at the configured arm time. A missing/invalid reference inhibits the mission.
++- After arming, preserve the existing minimum-thrust idle interval.
++- Begin controller execution at start_time using the validated snapshot.
++  Controller construction retains each algorithm's existing initial conditions;
++  this change does not introduce per-controller filter/adaptation reset laws.
++- Reject delayed launches, backwards mission time and an excessive timer gap
++  after arming. There is no automatic retry that jumps into a later trajectory
++  segment.
++- Recheck both the consumed snapshot's freshness and the latest reference
++  validity before publishing a computed command.
++- After an activation/odometry fault, latch abort and cease actuator and
++  offboard-heartbeat publications. Do not force an airborne disarm.
++- Normal scheduled completion retains zero-command and disarm retries.
++
++Fault behavior relies on PX4's configured offboard-loss handling. Verify
++COM_OF_LOSS_T and COM_OBL_RC_ACT on the actual vehicle and test takeover.
++This change neither configures those parameters nor confirms mode/arm command
++acceptance. The latter remains a separate integration task.
++
++PX4 reference:
++https://docs.px4.io/v1.15/en/flight_modes/offboard
++
++## Build mode and tests
++
++The base repository still selects SIMULATION_LOCKSTEP=1 in global_config.hpp
++and QUADM/NMPC in control_config.hpp. These selections are not changed by this
++patch. A flight build must select SIMULATION_LOCKSTEP=0 and the intended platform
++and controller (for the reported flight: QUADM/MRAC_GEOMETRIC), then rebuild.
++
++Lockstep continues to pass simulator state directly to the controller. It does
++not exercise this odometry initialization path and is not evidence that this
++flight path has passed.
++
++Initialize the pinned Eigen and JSON submodules, then run:
++
++~~~bash
++python3 src/acsl_flight/test/run_common_frame_tests.py --adapters
++python3 src/acsl_flight/test/run_common_frame_tests.py --sanitize --adapters
++~~~
++
++The first tests compile production ControlFrame, vehicle_states and
++FlightActivation code directly. They include heading/tilt sweeps, randomized
++frame/kinematic invariants, malformed input, timestamp ordering, reset handling,
++concurrent snapshots and activation cases.
++
++Adapter tests compile the real read_pix.cpp and control.cpp with TEST-ONLY ROS
++transport and controller substitutes, for four and eight motors. They verify
++callback-to-snapshot-to-controller wiring and publication decisions. They do not
++validate ROS/DDS, the actual controller algorithms, PX4 hardware or flight.
++
++Configuration tests compile the real JSON reader and exercise current, legacy,
++explicit-frame and invalid configurations.
++
++The core test is also registered as control_frame_tests in the package CMake
++BUILD_TESTING block. Stub headers are used only by the standalone test runner,
++not the production target.
++
++For a ptrace-based execution environment that prevents LeakSanitizer from
++starting, ASAN_OPTIONS=detect_leaks=0 permits AddressSanitizer and
++UndefinedBehaviorSanitizer checks; this does not constitute a leak check.
++
++Required deployment validation: full normal-flight ROS build, actual odometry
++replay, PX4 mode/arm acceptance and fault takeover, nominal-controller tests,
++restrained bench checks, and closed-loop SIL/HIL through this odometry path.
+diff --git a/src/acsl_flight/include/control/flight_activation.hpp b/src/acsl_flight/include/control/flight_activation.hpp
+new file mode 100644
+index 0000000..a332a63
+--- /dev/null
++++ b/src/acsl_flight/include/control/flight_activation.hpp
+@@ -0,0 +1,56 @@
++// SPDX-License-Identifier: BSD-3-Clause
++#ifndef ACSL_FLIGHT_ACTIVATION_HPP_
++#define ACSL_FLIGHT_ACTIVATION_HPP_
++#include <cmath>
++#include <stdexcept>
++
++namespace _control_ {
++enum class FlightAction { Prearm, Arm, Idle, Control, Disarm, Finished, Abort };
++
++// One-shot mission. A fault never restarts a controller or jumps into a late
++// trajectory segment. After arming, Abort means cease offboard publications
++// and let PX4 execute its configured offboard-loss action, not forced disarm.
++class FlightActivation {
++public:
++    FlightActivation(double arm_time, double start_time, double end_time, double timeout)
++        : arm_(arm_time), start_(start_time), end_(end_time), timeout_(timeout) {
++        if (!std::isfinite(arm_) || !std::isfinite(start_) || !std::isfinite(end_) ||
++            !std::isfinite(timeout_) || arm_ < 1.0 || start_ <= arm_ ||
++            end_ <= start_ || timeout_ <= 0.)
++            throw std::invalid_argument("Require 1 <= arm_time < start_time < end_time and timeout > 0");
++    }
++    FlightAction step(double t, bool healthy, bool arm_ready) {
++        if (done_) return FlightAction::Finished;
++        if (aborted_) return FlightAction::Abort;
++        if (!std::isfinite(t) || t < 0. || (have_tick_ && t < last_t_) ||
++            (armed_ && t - last_t_ > timeout_))
++            return abort();
++        // Elapsed wall time alone does not prove a continuous prearm stream.
++        // Restart its one-second window after a missing heartbeat interval.
++        if (!have_tick_ || (!armed_ && (t - last_t_ > timeout_ || t - last_t_ >= 0.5)))
++            first_t_ = t;
++        last_t_ = t;
++        have_tick_ = true;
++        if (!armed_) {
++            if (t >= start_) return abort(); // no late launch
++            if (t < arm_) return FlightAction::Prearm;
++            // At least one second of prearm heartbeat, plus stable odometry.
++            if (!healthy || !arm_ready || t - first_t_ < 1.0) return abort();
++            armed_ = true;
++            return FlightAction::Arm;
++        }
++        if (!healthy) return abort();
++        if (t >= end_) {
++            done_ = true;
++            return FlightAction::Disarm;
++        }
++        return t >= start_ ? FlightAction::Control : FlightAction::Idle;
++    }
++    FlightAction abort() { aborted_ = true; return FlightAction::Abort; }
++    bool armed_command_sent() const { return armed_; }
++private:
++    double arm_, start_, end_, timeout_, first_t_ = 0., last_t_ = 0.;
++    bool have_tick_ = false, armed_ = false, aborted_ = false, done_ = false;
++};
++}
++#endif
+diff --git a/src/acsl_flight/include/read_pix/control_frame.hpp b/src/acsl_flight/include/read_pix/control_frame.hpp
+new file mode 100644
+index 0000000..ccc002c
+--- /dev/null
++++ b/src/acsl_flight/include/read_pix/control_frame.hpp
+@@ -0,0 +1,224 @@
++// SPDX-License-Identifier: BSD-3-Clause
++// Shared by QUADM, QRBP and X8. No ROS dependency: tests use this production code.
++#ifndef ACSL_CONTROL_FRAME_HPP_
++#define ACSL_CONTROL_FRAME_HPP_
++
++#include <Eigen/Geometry>
++#include <algorithm>
++#include <cmath>
++#include <stdexcept>
++#include <string>
++#include "vehicle_class.hpp"
++
++namespace _read_pix_ {
++
++struct FrameInitializationOptions {
++    // auto: startup_heading with mocap/VIO, otherwise world.
++    // Trajectories are always authored in the selected control frame.
++    std::string control_frame = "auto";
++    double stable_window_s = 1.0;
++    unsigned min_samples = 20;
++    double odometry_timeout_s = 0.25;
++    double max_linear_speed_m_s = 0.15;
++    double max_angular_speed_rad_s = 0.15;
++    double max_position_change_m = 0.05;
++    double max_attitude_change_rad = 0.08726646259971647; // 5 degrees
++
++    void validate() const {
++        if (control_frame != "auto" && control_frame != "world" &&
++            control_frame != "startup_heading")
++            throw std::invalid_argument("OdometryInitialization.control_frame: auto, world or startup_heading");
++        for (double v : {stable_window_s, odometry_timeout_s, max_linear_speed_m_s,
++                         max_angular_speed_rad_s, max_position_change_m, max_attitude_change_rad})
++            if (!std::isfinite(v) || v <= 0.0)
++                throw std::invalid_argument("OdometryInitialization limits must be finite and positive");
++        if (min_samples < 2 || stable_window_s < odometry_timeout_s ||
++            max_attitude_change_rad >= 3.141592653589793)
++            throw std::invalid_argument("Invalid odometry acquisition window, sample count or attitude limit");
++    }
++    bool zero_heading(bool mocap, bool vio) const {
++        return control_frame == "startup_heading" ||
++               (control_frame == "auto" && (mocap || vio));
++    }
++};
++
++// Numeric frame values follow the checked-in PX4 VehicleOdometry.msg.
++struct OdometryInput {
++    uint64_t timestamp = 0, timestamp_sample = 0;
++    uint8_t pose_frame = 0, velocity_frame = 0, reset_counter = 0;
++    Eigen::Vector3d position = Eigen::Vector3d::Zero();
++    Eigen::Vector3d velocity = Eigen::Vector3d::Zero();
++    Eigen::Quaterniond orientation = Eigen::Quaterniond::Identity(); // body -> world
++    Eigen::Vector3d omega_body = Eigen::Vector3d::Zero();
++};
++
++enum class FrameStatus { Acquiring, Captured, Ready, InvalidSample, IgnoredOldSample,
++                         EstimatorReset, PoseFrameChanged };
++
++class ControlFrame {
++public:
++    using Clock = vehicle_state_snapshot::Clock;
++    ControlFrame(const FrameInitializationOptions& options, bool zero_heading)
++        : options_(options), zero_heading_(zero_heading) { options_.validate(); }
++
++    // false means duplicate/out-of-order data: do not refresh the receipt time.
++    // Invalid samples are published as invalid; a discontinuity AFTER capture
++    // is latched and cannot silently establish a new frame during a mission.
++    bool process(const OdometryInput& in, Clock::time_point now, vehicle_state_snapshot& out) {
++        if (fault_) {
++            out = last_;
++            return true;
++        }
++        if (captured_ && in.reset_counter != reset_counter_)
++            return latch_fault(FrameStatus::EstimatorReset, out);
++        if (captured_ && in.pose_frame != pose_frame_)
++            return latch_fault(FrameStatus::PoseFrameChanged, out);
++
++        const uint64_t sample = in.timestamp_sample ? in.timestamp_sample : in.timestamp;
++        if (!in.timestamp || sample > in.timestamp ||
++            static_cast<double>(in.timestamp - sample) * 1.e-6 > options_.odometry_timeout_s ||
++            (in.pose_frame != 1 && in.pose_frame != 2) ||
++            (in.velocity_frame != in.pose_frame && in.velocity_frame != 3) ||
++            !in.position.allFinite() || !in.velocity.allFinite() ||
++            !in.omega_body.allFinite() || !in.orientation.coeffs().allFinite() ||
++            in.orientation.norm() < 0.5 || in.orientation.norm() > 1.5)
++            return invalidate(out);
++
++        // A reset or frame change before capture can also restart source time.
++        const bool new_epoch = have_sample_ &&
++            (in.reset_counter != reset_counter_ || in.pose_frame != pose_frame_);
++        if (!captured_ && new_epoch) {
++            have_sample_ = false;
++            candidate_ = false;
++        }
++        if (have_sample_ && sample <= last_sample_) {
++            status_ = FrameStatus::IgnoredOldSample;
++            return false;
++        }
++        const auto q = in.orientation.normalized();
++        const Eigen::Vector3d velocity_world =
++            in.velocity_frame == 3 ? q * in.velocity : in.velocity;
++        const double gap = have_sample_ ? std::chrono::duration<double>(now - last_received_).count() : 0.;
++        if (gap < 0.) return invalidate(out);
++        // A new estimator epoch BEFORE capture starts a new acquisition window.
++        have_sample_ = true;
++        last_sample_ = sample;
++        last_received_ = now;
++        if (!captured_) {
++            reset_counter_ = in.reset_counter;
++            pose_frame_ = in.pose_frame;
++            const double horizontal_forward = q.toRotationMatrix().col(0).head<2>().norm();
++            const bool stationary = velocity_world.norm() <= options_.max_linear_speed_m_s &&
++                in.omega_body.norm() <= options_.max_angular_speed_rad_s &&
++                (!zero_heading_ || horizontal_forward >= 0.1);
++            if (!stationary) {
++                candidate_ = false;
++            } else {
++                if (!candidate_ || new_epoch || gap > options_.odometry_timeout_s ||
++                    (in.position - candidate_position_).norm() > options_.max_position_change_m ||
++                    q.angularDistance(candidate_orientation_) > options_.max_attitude_change_rad) {
++                    candidate_ = true;
++                    candidate_position_ = in.position;
++                    candidate_orientation_ = q;
++                    candidate_start_ = now;
++                    candidate_sample_ = sample;
++                    candidate_count_ = 0;
++                }
++                ++candidate_count_;
++                const double duration = std::chrono::duration<double>(now - candidate_start_).count();
++                const double sensor_duration = static_cast<double>(sample - candidate_sample_) * 1.e-6;
++                if (candidate_count_ >= options_.min_samples &&
++                    duration >= options_.stable_window_s && sensor_duration >= options_.stable_window_s) {
++                    origin_ = in.position; // capture once, before arming
++                    heading_ = std::atan2(q.toRotationMatrix()(1, 0), q.toRotationMatrix()(0, 0));
++                    q_local_world_ = Eigen::Quaterniond(Eigen::AngleAxisd(
++                        zero_heading_ ? -heading_ : 0., Eigen::Vector3d::UnitZ()));
++                    reference_timestamp_ = sample;
++                    captured_ = true;
++                    status_ = FrameStatus::Captured;
++                }
++            }
++        } else {
++            status_ = FrameStatus::Ready;
++        }
++
++        if (!captured_) {
++            last_.valid = false;
++            last_.reference_ready = false;
++            status_ = FrameStatus::Acquiring;
++            out = last_;
++            return true;
++        }
++
++        const Eigen::Quaterniond q_local_body = (q_local_world_ * q).normalized();
++        const Eigen::Vector3d p = q_local_world_ * (in.position - origin_);
++        const Eigen::Vector3d v = q_local_world_ * velocity_world;
++        const auto angles = euler321(q_local_body);
++        vehicle_state_snapshot state;
++        state.pixhawktime = in.timestamp;
++        state.sample_time = sample;
++        state.received_at = now;
++        state.valid = true;
++        state.reference_ready = true;
++        state.x = p.x(); state.y = p.y(); state.z = p.z();
++        state.vx = v.x(); state.vy = v.y(); state.vz = v.z();
++        state.q0 = q_local_body.w(); state.q1 = q_local_body.x();
++        state.q2 = q_local_body.y(); state.q3 = q_local_body.z();
++        state.roll = angles[0]; state.pitch = angles[1]; state.yaw = angles[2];
++        // World-frame changes never rotate physical body rates or body inertia.
++        state.rollspeed = in.omega_body.x();
++        state.pitchspeed = in.omega_body.y();
++        state.yawspeed = in.omega_body.z();
++        state.initial_position_world = {origin_.x(), origin_.y(), origin_.z()};
++        state.initial_yaw_world = heading_;
++        state.reference_timestamp = reference_timestamp_;
++        state.pose_frame = pose_frame_;
++        state.reset_counter = reset_counter_;
++        last_ = state;
++        out = state;
++        return true;
++    }
++
++    FrameStatus status() const { return status_; }
++
++    static std::array<double, 3> euler321(const Eigen::Quaterniond& q) {
++        const Eigen::Matrix3d r = q.toRotationMatrix();
++        const double pitch = std::asin(std::clamp(-r(2, 0), -1., 1.));
++        // Keep q authoritative. At exact gimbal lock choose roll = 0.
++        if (std::abs(std::cos(pitch)) < 1.e-7)
++            return {0., pitch, pitch > 0. ? std::atan2(r(1, 2), r(0, 2))
++                                         : std::atan2(-r(1, 2), -r(0, 2))};
++        return {std::atan2(r(2, 1), r(2, 2)), pitch, std::atan2(r(1, 0), r(0, 0))};
++    }
++
++private:
++    bool invalidate(vehicle_state_snapshot& out) {
++        candidate_ = false;
++        last_.valid = false;
++        status_ = FrameStatus::InvalidSample;
++        out = last_;
++        return true;
++    }
++    bool latch_fault(FrameStatus status, vehicle_state_snapshot& out) {
++        fault_ = true;
++        last_.valid = false;
++        last_.reference_fault = true;
++        status_ = status;
++        out = last_;
++        return true;
++    }
++    FrameInitializationOptions options_;
++    bool zero_heading_, captured_ = false, candidate_ = false, have_sample_ = false, fault_ = false;
++    FrameStatus status_ = FrameStatus::Acquiring;
++    uint8_t pose_frame_ = 0, reset_counter_ = 0;
++    uint64_t last_sample_ = 0, candidate_sample_ = 0, reference_timestamp_ = 0;
++    unsigned candidate_count_ = 0;
++    Clock::time_point last_received_{}, candidate_start_{};
++    Eigen::Vector3d origin_ = Eigen::Vector3d::Zero(), candidate_position_ = Eigen::Vector3d::Zero();
++    Eigen::Quaterniond q_local_world_ = Eigen::Quaterniond::Identity();
++    Eigen::Quaterniond candidate_orientation_ = Eigen::Quaterniond::Identity();
++    double heading_ = 0.;
++    vehicle_state_snapshot last_;
++};
++} // namespace _read_pix_
++#endif
+diff --git a/src/acsl_flight/test/run_common_frame_tests.py b/src/acsl_flight/test/run_common_frame_tests.py
+new file mode 100644
+index 0000000..52ead35
+--- /dev/null
++++ b/src/acsl_flight/test/run_common_frame_tests.py
+@@ -0,0 +1,69 @@
++#!/usr/bin/env python3
++"""Compile/run production C++ frame, snapshot and activation tests without ROS.
++
++Requires g++ and the repository's initialized Eigen submodule.
++Run from any directory: python3 path/to/test/run_common_frame_tests.py
++Optional: --sanitize (AddressSanitizer + UndefinedBehaviorSanitizer).
++"""
++import argparse
++import os
++from pathlib import Path
++import subprocess
++import tempfile
++
++parser = argparse.ArgumentParser()
++parser.add_argument("--sanitize", action="store_true")
++parser.add_argument("--adapters", action="store_true", help="also test actual node source with test-only ROS/controller substitutes")
++args = parser.parse_args()
++package = Path(__file__).resolve().parents[1]
++eigen = package / "include/utils/eigen"
++if not (eigen / "Eigen/Core").exists():
++    raise SystemExit("Initialize the repository Eigen submodule before running.")
++with tempfile.TemporaryDirectory(prefix="acsl-frame-tests-") as tmp:
++    binary = Path(tmp) / "test_control_frame"
++    command = [os.environ.get("CXX", "g++"), "-std=c++17", "-O1", "-g",
++               "-Wall", "-Wextra", "-Wpedantic", "-Werror", "-pthread",
++               "-isystem", str(eigen)]
++    for directory in ["read_pix", "vehicle_class", "control"]:
++        command += ["-I", str(package / "include" / directory)]
++    if args.sanitize:
++        command += ["-fsanitize=address,undefined", "-fno-omit-frame-pointer"]
++    command += [str(package / "test/test_control_frame.cpp"),
++                str(package / "src/vehicle_class/vehicle_class.cpp"), "-o", str(binary)]
++    print("Compiling production frame/snapshot/activation tests", flush=True)
++    subprocess.run(command, check=True)
++    subprocess.run([str(binary)], check=True)
++    if args.adapters:
++        json_headers = package / "include/utils/json/include"
++        if not (json_headers / "nlohmann/json.hpp").exists():
++            raise SystemExit("Initialize the repository JSON submodule before adapter tests.")
++        for motors in [4, 8]:
++            adapter_binary = Path(tmp) / ("node_adapters_" + str(motors))
++            flags = ["-std=c++17", "-O1", "-g", "-Wall", "-Wextra", "-Wpedantic", "-Werror", "-pthread"]
++            if args.sanitize:
++                flags += ["-fsanitize=address,undefined", "-fno-omit-frame-pointer"]
++            adapter_command = [os.environ.get("CXX", "g++"), *flags,
++                               "-DTEST_MOTOR_COUNT=" + str(motors),
++                               "-I", str(package / "test/stubs"),
++                               "-isystem", str(eigen), "-isystem", str(json_headers)]
++            for directory in ["read_pix", "vehicle_class", "control", "flight_params", "config", "utils/flightstack_helpers"]:
++                adapter_command += ["-I", str(package / "include" / directory)]
++            adapter_command += [str(package / p) for p in [
++                "test/test_node_adapters.cpp", "src/read_pix/read_pix.cpp",
++                "src/control/control.cpp", "src/vehicle_class/vehicle_class.cpp"]]
++            adapter_command += ["-o", str(adapter_binary)]
++            print("Compiling actual node source with test transport/controller:", motors, "motors", flush=True)
++            subprocess.run(adapter_command, check=True)
++            subprocess.run([str(adapter_binary)], check=True)
++        config_binary = Path(tmp) / "flight_config"
++        config_command = [os.environ.get("CXX", "g++"), *flags,
++                          "-isystem", str(eigen), "-isystem", str(json_headers)]
++        for directory in ["read_pix", "vehicle_class", "flight_params", "utils/flightstack_helpers"]:
++            config_command += ["-I", str(package / "include" / directory)]
++        config_command += [str(package / p) for p in [
++            "test/test_flight_config.cpp", "src/flight_params/flight_params.cpp"]]
++        config_command += ["-o", str(config_binary)]
++        print("Compiling actual configuration reader tests", flush=True)
++        subprocess.run(config_command, check=True)
++        subprocess.run([str(config_binary), str(package / "params/flight_params/flight_main_params.json"), tmp],
++                       cwd=package.parents[1], check=True)
+diff --git a/src/acsl_flight/test/stubs/control_config.hpp b/src/acsl_flight/test/stubs/control_config.hpp
+new file mode 100644
+index 0000000..aff5c12
+--- /dev/null
++++ b/src/acsl_flight/test/stubs/control_config.hpp
+@@ -0,0 +1,26 @@
++// SPDX-License-Identifier: BSD-3-Clause
++// TEST ONLY: record controller inputs. This is not a flight controller.
++#pragma once
++#include <array>
++#include <functional>
++#include <string>
++#include "flight_params.hpp"
++#ifndef TEST_MOTOR_COUNT
++#define TEST_MOTOR_COUNT 4
++#endif
++inline constexpr int motors_in_use=TEST_MOTOR_COUNT;
++namespace test_controller {
++inline unsigned updates=0, runs=0;
++inline std::array<double,17> last{};
++inline std::function<void()> run_hook;
++struct Controller {
++    Controller(flight_params*,const std::string&) {}
++    template<class... T> void update(T... args) { last={static_cast<double>(args)...}; ++updates; }
++    void run(double) { ++runs; if(run_hook) run_hook(); }
++    float get_t1() const { return .1F; } float get_t2() const { return .1F; }
++    float get_t3() const { return .1F; } float get_t4() const { return .1F; }
++    float get_t5() const { return .1F; } float get_t6() const { return .1F; }
++    float get_t7() const { return .1F; } float get_t8() const { return .1F; }
++};
++}
++using _picked_controller_ = test_controller::Controller;
+diff --git a/src/acsl_flight/test/stubs/px4_msgs/msg/actuator_motors.hpp b/src/acsl_flight/test/stubs/px4_msgs/msg/actuator_motors.hpp
+new file mode 100644
+index 0000000..2eabe72
+--- /dev/null
++++ b/src/acsl_flight/test/stubs/px4_msgs/msg/actuator_motors.hpp
+@@ -0,0 +1,13 @@
++// SPDX-License-Identifier: BSD-3-Clause
++// TEST ONLY: subset of checked-in PX4 message fields.
++#pragma once
++#include <array>
++#include <memory>
++#include <cstdint>
++namespace px4_msgs { namespace msg {
++
++struct ActuatorMotors {
++ uint64_t timestamp=0; uint16_t reversible_flags=0;
++ std::array<float,12> control{};
++};
++}}
+diff --git a/src/acsl_flight/test/stubs/px4_msgs/msg/offboard_control_mode.hpp b/src/acsl_flight/test/stubs/px4_msgs/msg/offboard_control_mode.hpp
+new file mode 100644
+index 0000000..5170dd4
+--- /dev/null
++++ b/src/acsl_flight/test/stubs/px4_msgs/msg/offboard_control_mode.hpp
+@@ -0,0 +1,14 @@
++// SPDX-License-Identifier: BSD-3-Clause
++// TEST ONLY: subset of checked-in PX4 message fields.
++#pragma once
++#include <array>
++#include <memory>
++#include <cstdint>
++namespace px4_msgs { namespace msg {
++
++struct OffboardControlMode {
++ uint64_t timestamp=0;
++ bool position=false,velocity=false,acceleration=false,attitude=false,body_rate=false;
++ bool thrust_and_torque=false,direct_actuator=false;
++};
++}}
+diff --git a/src/acsl_flight/test/stubs/px4_msgs/msg/vehicle_command.hpp b/src/acsl_flight/test/stubs/px4_msgs/msg/vehicle_command.hpp
+new file mode 100644
+index 0000000..02c7917
+--- /dev/null
++++ b/src/acsl_flight/test/stubs/px4_msgs/msg/vehicle_command.hpp
+@@ -0,0 +1,16 @@
++// SPDX-License-Identifier: BSD-3-Clause
++// TEST ONLY: subset of checked-in PX4 message fields.
++#pragma once
++#include <array>
++#include <memory>
++#include <cstdint>
++namespace px4_msgs { namespace msg {
++
++struct VehicleCommand {
++ static constexpr uint16_t VEHICLE_CMD_COMPONENT_ARM_DISARM=400, VEHICLE_CMD_DO_SET_MODE=176;
++ uint64_t timestamp=0;
++ uint16_t command=0,source_component=0;
++ uint8_t target_system=0,target_component=0,source_system=0;
++ float param1=0,param2=0; bool from_external=false;
++};
++}}
+diff --git a/src/acsl_flight/test/stubs/px4_msgs/msg/vehicle_control_mode.hpp b/src/acsl_flight/test/stubs/px4_msgs/msg/vehicle_control_mode.hpp
+new file mode 100644
+index 0000000..6ba887f
+--- /dev/null
++++ b/src/acsl_flight/test/stubs/px4_msgs/msg/vehicle_control_mode.hpp
+@@ -0,0 +1,9 @@
++// SPDX-License-Identifier: BSD-3-Clause
++// TEST ONLY: subset of checked-in PX4 message fields.
++#pragma once
++#include <array>
++#include <memory>
++#include <cstdint>
++namespace px4_msgs { namespace msg {
++struct VehicleControlMode {};
++}}
+diff --git a/src/acsl_flight/test/stubs/px4_msgs/msg/vehicle_odometry.hpp b/src/acsl_flight/test/stubs/px4_msgs/msg/vehicle_odometry.hpp
+new file mode 100644
+index 0000000..8f582ed
+--- /dev/null
++++ b/src/acsl_flight/test/stubs/px4_msgs/msg/vehicle_odometry.hpp
+@@ -0,0 +1,16 @@
++// SPDX-License-Identifier: BSD-3-Clause
++// TEST ONLY: subset of checked-in PX4 message fields.
++#pragma once
++#include <array>
++#include <memory>
++#include <cstdint>
++namespace px4_msgs { namespace msg {
++
++struct VehicleOdometry {
++ using UniquePtr=std::unique_ptr<VehicleOdometry>;
++ uint64_t timestamp=0,timestamp_sample=0;
++ uint8_t pose_frame=0,velocity_frame=0,reset_counter=0;
++ std::array<float,3> position{},velocity{},angular_velocity{};
++ std::array<float,4> q{1,0,0,0};
++};
++}}
+diff --git a/src/acsl_flight/test/stubs/rclcpp/rclcpp.hpp b/src/acsl_flight/test/stubs/rclcpp/rclcpp.hpp
+new file mode 100644
+index 0000000..5321c79
+--- /dev/null
++++ b/src/acsl_flight/test/stubs/rclcpp/rclcpp.hpp
+@@ -0,0 +1,65 @@
++// SPDX-License-Identifier: BSD-3-Clause
++// TEST ONLY. Minimal in-process transport; no ROS, DDS, PX4 or hardware.
++#pragma once
++#include <chrono>
++#include <cstdarg>
++#include <cstdio>
++#include <functional>
++#include <memory>
++#include <string>
++#include <vector>
++struct rmw_qos_profile_t { int history = 0; };
++inline rmw_qos_profile_t rmw_qos_profile_sensor_data;
++namespace rclcpp {
++namespace test {
++template<class T> inline std::function<void(typename T::UniquePtr)> callback;
++template<class T> inline std::vector<T> messages;
++template<class T> void deliver(const T& value) { callback<T>(std::make_unique<T>(value)); }
++inline std::vector<std::string> logs;
++inline void log(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
++inline void log(const char* fmt, ...) {
++    char buffer[1024]; va_list args; va_start(args,fmt);
++    std::vsnprintf(buffer,sizeof(buffer),fmt,args); va_end(args);
++    logs.emplace_back(buffer);
++}
++}
++struct Logger {};
++struct QoSInitialization { QoSInitialization(int, int) {} };
++struct QoS { QoS(QoSInitialization,rmw_qos_profile_t) {} };
++struct Time {
++    int64_t nanoseconds() const { return 1000000000LL; }
++};
++struct Clock { Time now() const { return {}; } };
++struct TimerBase {
++    using SharedPtr=std::shared_ptr<TimerBase>;
++    std::function<void()> callback;
++};
++template<class T> struct Subscription { using SharedPtr=std::shared_ptr<Subscription<T>>; };
++template<class T> struct Publisher {
++    using SharedPtr=std::shared_ptr<Publisher<T>>;
++    void publish(const T& msg) { test::messages<T>.push_back(msg); }
++};
++class Node {
++public:
++    explicit Node(const std::string&) {}
++    virtual ~Node() = default;
++    Logger get_logger() const { return {}; }
++    std::shared_ptr<Clock> get_clock() const { return std::make_shared<Clock>(); }
++    template<class T,class F> typename Subscription<T>::SharedPtr create_subscription(const char*,QoS,F cb) {
++        test::callback<T> = cb;
++        return std::make_shared<Subscription<T>>();
++    }
++    template<class T> typename Publisher<T>::SharedPtr create_publisher(const char*,int) {
++        return std::make_shared<Publisher<T>>();
++    }
++    template<class D,class F> TimerBase::SharedPtr create_wall_timer(D,F cb) {
++        auto timer=std::make_shared<TimerBase>(); timer->callback=cb;
++        timers_.push_back(timer); return timer;
++    }
++    void fire_timers() { for(auto& timer:timers_) timer->callback(); }
++private:
++    std::vector<TimerBase::SharedPtr> timers_;
++};
++}
++#define RCLCPP_INFO(logger, ...) ::rclcpp::test::log(__VA_ARGS__)
++#define RCLCPP_ERROR(logger, ...) ::rclcpp::test::log(__VA_ARGS__)
+diff --git a/src/acsl_flight/test/test_control_frame.cpp b/src/acsl_flight/test/test_control_frame.cpp
+new file mode 100644
+index 0000000..30a7083
+--- /dev/null
++++ b/src/acsl_flight/test/test_control_frame.cpp
+@@ -0,0 +1,331 @@
++// SPDX-License-Identifier: BSD-3-Clause
++// Tests the production frame/snapshot/activation code, without ROS or motors.
++#include "control_frame.hpp"
++#include "flight_activation.hpp"
++#include <atomic>
++#include <iostream>
++#include <limits>
++#include <random>
++#include <thread>
++
++using namespace _read_pix_;
++using namespace _control_;
++using Clock = vehicle_state_snapshot::Clock;
++static unsigned checks = 0, suites = 0;
++static void require(bool condition, const char* label) {
++    ++checks;
++    if (!condition) throw std::runtime_error(label);
++}
++static void near(double a, double b, const char* label, double tolerance = 1.e-10) {
++    require(std::abs(a-b) <= tolerance, label);
++}
++static Eigen::Matrix3d rz(double a) {
++    Eigen::Matrix3d r;
++    r << std::cos(a), -std::sin(a), 0, std::sin(a), std::cos(a), 0, 0, 0, 1;
++    return r;
++}
++static Eigen::Quaterniond rpy(double r, double p, double y) {
++    return Eigen::Quaterniond(Eigen::AngleAxisd(y, Eigen::Vector3d::UnitZ()) *
++                              Eigen::AngleAxisd(p, Eigen::Vector3d::UnitY()) *
++                              Eigen::AngleAxisd(r, Eigen::Vector3d::UnitX()));
++}
++static Eigen::Quaterniond rotation(const vehicle_state_snapshot& s) {
++    return Eigen::Quaterniond(s.q0, s.q1, s.q2, s.q3);
++}
++static Eigen::Vector3d position(const vehicle_state_snapshot& s) { return {s.x, s.y, s.z}; }
++static Eigen::Vector3d velocity(const vehicle_state_snapshot& s) { return {s.vx, s.vy, s.vz}; }
++static Eigen::Matrix3d skew(const Eigen::Vector3d& w) {
++    Eigen::Matrix3d m;
++    m << 0, -w.z(), w.y(), w.z(), 0, -w.x(), -w.y(), w.x(), 0;
++    return m;
++}
++static FrameInitializationOptions options() {
++    FrameInitializationOptions o;
++    o.stable_window_s = .1;
++    o.odometry_timeout_s = .1;
++    o.min_samples = 3;
++    return o;
++}
++struct Rig {
++    FrameInitializationOptions cfg = options();
++    ControlFrame frame;
++    OdometryInput in;
++    vehicle_state_snapshot out;
++    Clock::time_point now = Clock::time_point(std::chrono::seconds(100));
++    Rig(bool zero = true) : frame(cfg, zero) {
++        in.pose_frame = 1; in.velocity_frame = 1;
++        in.timestamp = in.timestamp_sample = 1000000;
++        in.position = Eigen::Vector3d(7, -3, 2);
++    }
++    bool step(double dt = .05) {
++        now += std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(dt));
++        in.timestamp += static_cast<uint64_t>(dt * 1.e6);
++        in.timestamp_sample = in.timestamp;
++        return frame.process(in, now, out);
++    }
++    void capture() {
++        for (int i = 0; i < 5; ++i) step();
++        require(out.valid && out.reference_ready, "reference captured");
++    }
++};
++template<class F> static void suite(const char* name, F f) {
++    f(); ++suites; std::cout << "PASS " << name << '\n';
++}
++
++int main() {
++    try {
++        suite("heading sweep preserves tilt, body rates and torque sign", [] {
++            constexpr double d = 3.141592653589793 / 180.;
++            for (double heading : {-180., -150., -120., -90., -60., -30., 0., 30., 60., 90., 120., 150., 180.}) {
++                for (double roll : {-20., 0., 10., 20.}) for (double pitch : {-15., 0., 10.}) {
++                    Rig r;
++                    r.in.orientation = rpy(roll*d, pitch*d, heading*d);
++                    r.in.velocity = Eigen::Vector3d(.02, .01, -.01);
++                    r.in.omega_body = Eigen::Vector3d(.01, -.02, .03);
++                    r.capture();
++                    near(r.out.roll, roll*d, "initial roll retained");
++                    near(r.out.pitch, pitch*d, "initial pitch retained");
++                    near(r.out.yaw, 0., "initial heading zero");
++                    near(r.out.rollspeed, .01, "roll rate retained");
++                    near(r.out.pitchspeed, -.02, "pitch rate retained");
++                    near(r.out.yawspeed, .03, "yaw rate retained");
++                    require((velocity(r.out)-rz(-heading*d)*r.in.velocity).norm()<1.e-12, "velocity rotated at capture");
++                    require(position(r.out).norm()<1.e-12, "position zero at capture");
++                    require(rotation(r.out).angularDistance(rpy(r.out.roll,r.out.pitch,r.out.yaw))<1.e-12,
++                            "quaternion and Euler agree at capture");
++                    r.in.orientation = rpy(10*d, 0., heading*d);
++                    r.in.omega_body.setZero();
++                    r.step();
++                    near(r.out.roll, 10*d, "postcapture roll not reversed");
++                    near(r.out.pitch, 0., "postcapture roll not mixed into pitch");
++                    const auto R = rotation(r.out).toRotationMatrix();
++                    Eigen::Vector3d xi = Eigen::Vector3d::Zero();
++                    const double weights[3] = {2.,2.4,3.5};
++                    for (int i=0;i<3;++i) {
++                        Eigen::Vector3d e = Eigen::Vector3d::Unit(i);
++                        xi += (weights[i]*e).cross(R*e);
++                    }
++                    require(-62.*xi.x()<0., "MRAC proportional roll correction retains sign");
++                }
++            }
++        });
++        suite("1000 randomized frame and rigid-body invariants", [] {
++            std::mt19937 rng(20261207);
++            std::uniform_real_distribution<double> a(-1.,1.);
++            for (int i=0; i<1000; ++i) {
++                Rig r;
++                double psi=3.14*a(rng);
++                r.in.orientation = rpy(.6*a(rng), .6*a(rng), psi);
++                r.capture();
++                auto origin = r.in.position;
++                auto reference = r.out.reference_timestamp;
++                r.in.orientation = rpy(.9*a(rng), 1.1*a(rng), 3.14*a(rng));
++                r.in.position += Eigen::Vector3d(a(rng),a(rng),a(rng));
++                r.in.velocity = Eigen::Vector3d(a(rng),a(rng),a(rng));
++                r.in.omega_body = Eigen::Vector3d(a(rng),a(rng),a(rng));
++                r.step();
++                Eigen::Matrix3d Q=rz(-psi), R=r.in.orientation.toRotationMatrix();
++                Eigen::Matrix3d Rc=rotation(r.out).toRotationMatrix();
++                require((Rc-Q*R).norm()<1.e-12, "left world rotation");
++                require((position(r.out)-Q*(r.in.position-origin)).norm()<1.e-12, "origin and position");
++                require((Rc.transpose()*velocity(r.out)-R.transpose()*r.in.velocity).norm()<1.e-12, "body velocity invariant");
++                require((Q*Eigen::Vector3d::UnitZ()-Eigen::Vector3d::UnitZ()).norm()<1.e-12, "gravity invariant");
++                require((Q*R*skew(r.in.omega_body)-Rc*skew(r.in.omega_body)).norm()<1.e-12, "body rate kinematics");
++                require(r.out.reference_timestamp==reference, "reference never overwritten");
++                require(rotation(r.out).angularDistance(rpy(r.out.roll,r.out.pitch,r.out.yaw))<1.e-12,
++                        "quaternion and Euler agree after capture");
++                near(rotation(r.out).norm(), 1., "unit quaternion");
++            }
++        });
++        suite("world mode and NED/FRD/body velocity combinations", [] {
++            for (bool zero : {false,true}) for (int pose : {1,2}) for (bool body : {false,true}) {
++                Rig r(zero);
++                r.in.pose_frame=static_cast<uint8_t>(pose);
++                r.in.velocity_frame=static_cast<uint8_t>(body?3:pose);
++                r.in.orientation=rpy(.2,.1,1.2);
++                r.capture();
++                r.in.position += Eigen::Vector3d(1,2,3);
++                r.in.velocity=Eigen::Vector3d(.5,-.4,.3);
++                r.step();
++                Eigen::Matrix3d Q=rz(zero?-1.2:0.);
++                Eigen::Vector3d expected_v=r.in.velocity;
++                if (body) expected_v=r.in.orientation*expected_v;
++                require((position(r.out)-Q*Eigen::Vector3d(1,2,3)).norm()<1.e-12, "position axes");
++                require((velocity(r.out)-Q*expected_v).norm()<1.e-12, "velocity declared frame");
++                near(r.out.yaw,zero?0.:1.2,"mode heading");
++            }
++            FrameInitializationOptions cfg;
++            require(cfg.zero_heading(true,false)&&cfg.zero_heading(false,true), "auto vision modes");
++            require(!cfg.zero_heading(false,false), "auto GPS preserves yaw");
++            cfg.control_frame="world"; require(!cfg.zero_heading(true,true),"explicit world");
++            cfg.control_frame="startup_heading"; require(cfg.zero_heading(false,false),"explicit heading");
++        });
++        suite("stationarity, continuity and capture timing", [] {
++            Rig r; r.in.velocity.x()=1.;
++            for (int i=0;i<10;++i) r.step();
++            require(!r.out.reference_ready,"moving input does not capture");
++            r.in.velocity.setZero();
++            r.step(); require(!r.out.reference_ready,"first stationary sample not ready");
++            r.step(.3); require(!r.out.reference_ready,"gap resets window");
++            r.capture();
++            Rig tilt;
++            tilt.in.orientation=rpy(0.,1.56,0.);
++            for (int i=0;i<10;++i) tilt.step();
++            require(!tilt.out.reference_ready,"near vertical heading capture inhibited");
++            Rig drift;
++            for (int i=0;i<10;++i) { drift.in.position.x()+=.1; drift.step(); }
++            require(!drift.out.reference_ready,"position drift resets window");
++            Rig attitude;
++            for (int i=0;i<10;++i) { attitude.in.orientation=rpy(0.,0.,.2*i); attitude.step(); }
++            require(!attitude.out.reference_ready,"attitude drift resets window");
++            Rig burst;
++            for (int i=0;i<100;++i) {
++                burst.in.timestamp += 50000; burst.in.timestamp_sample=burst.in.timestamp;
++                burst.frame.process(burst.in,burst.now,burst.out);
++            }
++            require(!burst.out.reference_ready,"buffered burst cannot satisfy steady acquisition duration");
++        });
++        suite("invalid data rejected; unit normalization and recovery", [] {
++            for (int kind=0;kind<11;++kind) {
++                Rig r; r.capture(); auto good=r.in;
++                if(kind==0) r.in.orientation.coeffs().setZero();
++                if(kind==1) r.in.orientation.w()=std::numeric_limits<double>::quiet_NaN();
++                if(kind==2) r.in.position.x()=std::numeric_limits<double>::infinity();
++                if(kind==3) r.in.velocity.y()=std::numeric_limits<double>::quiet_NaN();
++                if(kind==4) r.in.omega_body.z()=std::numeric_limits<double>::infinity();
++                if(kind==5) r.in.velocity_frame=0;
++                if(kind==6) r.in.velocity_frame=2; // NED pose / unrelated FRD world velocity
++                if(kind==7) r.in.orientation.coeffs()*=2.;
++                r.in.timestamp+=50000; r.in.timestamp_sample=r.in.timestamp;
++                if(kind==8) r.in.timestamp_sample=r.in.timestamp+1;
++                if(kind==9) r.in.timestamp_sample=r.in.timestamp-200000;
++                if(kind==10) r.in.timestamp=0;
++                r.now+=std::chrono::milliseconds(50);
++                r.frame.process(r.in,r.now,r.out);
++                require(!r.out.valid,"invalid sample cannot be used");
++                r.in=good; r.in.timestamp+=100000; r.in.timestamp_sample=r.in.timestamp;
++                r.now+=std::chrono::milliseconds(50);
++                r.frame.process(r.in,r.now,r.out);
++                require(r.out.valid,"valid sample can recover without recapturing");
++            }
++            Rig r;
++            r.in.orientation=rpy(.2,.3,.4);
++            r.in.orientation.coeffs()*=1.02;
++            r.capture(); near(rotation(r.out).norm(),1.,"normalization");
++        });
++        suite("duplicate and out-of-order samples do not refresh freshness", [] {
++            Rig r; r.capture();
++            auto received=r.out.received_at;
++            r.now+=std::chrono::seconds(1);
++            require(!r.frame.process(r.in,r.now,r.out),"duplicate ignored");
++            require(r.out.received_at==received,"receipt not refreshed");
++            require(!r.out.usable(r.now,r.cfg.odometry_timeout_s),"duplicate stream becomes stale");
++            r.in.timestamp_sample-=1000;
++            require(!r.frame.process(r.in,r.now,r.out),"old sample ignored");
++        });
++        suite("estimator/frame resets latch after capture and restart acquisition before capture", [] {
++            for (bool frame_change : {false,true}) {
++                Rig r; r.capture();
++                if(frame_change) { r.in.pose_frame=2; r.in.velocity_frame=2; }
++                else ++r.in.reset_counter;
++                r.step(); require(r.out.reference_fault&&!r.out.valid,"reset latched");
++                r.in.pose_frame=1; r.in.velocity_frame=1; r.in.reset_counter=0;
++                r.step(); require(r.out.reference_fault&&!r.out.valid,"no automatic reframe");
++            }
++            Rig early;
++            early.step();
++            early.in.reset_counter=1;
++            early.in.timestamp=1000; early.in.timestamp_sample=1000;
++            early.capture();
++            require(!early.out.reference_fault,"pre-capture reset starts new window");
++        });
++        suite("snapshot freshness and legacy API cannot fake readiness", [] {
++            vehicle_states v;
++            auto s=v.snapshot();
++            require(!s.usable(Clock::now(),.25),"default state not usable");
++            Rig r; r.capture(); v.publish_snapshot(r.out);
++            require(v.snapshot().usable(r.now,.1),"published snapshot usable");
++            require(!v.snapshot().usable(r.now+std::chrono::seconds(1),.1),"old snapshot unusable");
++            require(!v.snapshot().usable(r.now-std::chrono::seconds(1),.1),"negative age unusable");
++            v.set_x(5);
++            require(!v.snapshot().valid&&!v.snapshot().reference_ready,"legacy writes invalidate readiness");
++            v.set_controltime(2.5); near(v.get_controltime(),2.5,"independent mission clock");
++        });
++        suite("concurrent coherent publication", [] {
++            vehicle_states v;
++            std::atomic<bool> finished{false}, bad{false};
++            auto reader=[&] {
++                while(!finished.load()) {
++                    auto s=v.snapshot();
++                    if(s.valid && (s.x!=s.y || s.x!=s.z || s.x!=s.vx ||
++                        s.pixhawktime!=static_cast<uint64_t>(s.x) ||
++                        s.sample_time!=s.pixhawktime)) bad=true;
++                }
++            };
++            std::thread a(reader), b(reader);
++            for(uint64_t i=1;i<=50000;++i) {
++                vehicle_state_snapshot s;
++                s.valid=true; s.x=s.y=s.z=s.vx=static_cast<double>(i);
++                s.pixhawktime=s.sample_time=i; v.publish_snapshot(s);
++            }
++            finished=true; a.join(); b.join();
++            require(!bad,"no mixed sample observed");
++        });
++        suite("activation gates, no late launch, terminal and fault behavior", [] {
++            const auto prime=[](FlightActivation& a) {
++                for(int i=0;i<=10;++i) a.step(i*.1,true,true);
++            };
++            FlightActivation g(1.1,1.5,2.,.25);
++            require(g.step(0.,false,false)==FlightAction::Prearm,"prearm waits");
++            prime(g);
++            require(g.step(1.1,true,true)==FlightAction::Arm,"arm on fresh captured state");
++            require(g.step(1.2,true,true)==FlightAction::Idle,"idle after arm");
++            require(g.step(1.4,true,true)==FlightAction::Idle,"idle before start");
++            require(g.step(1.5,true,true)==FlightAction::Control,"activation at start");
++            require(g.step(1.7,true,true)==FlightAction::Control,"control");
++            require(g.step(1.9,true,true)==FlightAction::Control,"control before end");
++            require(g.step(2.,true,true)==FlightAction::Disarm,"normal completion");
++            require(g.step(2.1,false,false)==FlightAction::Finished,"completed remains completed");
++            for (bool healthy : {false,true}) {
++                FlightActivation f(1.1,1.5,2.,.25);
++                prime(f);
++                require(f.step(1.1,healthy,false)==FlightAction::Abort,"missing or moving state blocks arm");
++                require(f.step(1.2,true,true)==FlightAction::Abort,"abort never auto resumes");
++            }
++            FlightActivation late(1.1,1.5,2.,.25);
++            late.step(0.,true,true);
++            require(late.step(1.6,true,true)==FlightAction::Abort,"late launch inhibited");
++            FlightActivation stale(1.1,1.5,2.,.25);
++            prime(stale); stale.step(1.1,true,true);
++            require(stale.step(1.2,false,false)==FlightAction::Abort,"invalid after arm aborts");
++            FlightActivation stall(1.1,1.5,2.,.25);
++            prime(stall); stall.step(1.1,true,true);
++            require(stall.step(1.5,true,true)==FlightAction::Abort,"timer stall aborts despite fresh sample");
++            FlightActivation stream(1.1,1.5,2.,.25);
++            require(stream.step(1.1,true,true)==FlightAction::Abort,"missing prearm stream blocks arm");
++            FlightActivation sparse(1.1,1.5,2.,.25);
++            sparse.step(0.,true,true);
++            require(sparse.step(1.1,true,true)==FlightAction::Abort,"sparse prearm stream blocks arm");
++            FlightActivation clock(1.1,1.5,2.,.25);
++            clock.step(.5,true,true);
++            require(clock.step(.4,true,true)==FlightAction::Abort,"clock regression blocked");
++        });
++        suite("configuration validation", [] {
++            for(int kind=0;kind<5;++kind) {
++                auto c=options();
++                if(kind==0) c.control_frame="invalid";
++                if(kind==1) c.min_samples=1;
++                if(kind==2) c.stable_window_s=0.;
++                if(kind==3) c.odometry_timeout_s=std::numeric_limits<double>::quiet_NaN();
++                if(kind==4) c.max_attitude_change_rad=4.;
++                bool caught=false; try { c.validate(); } catch(const std::invalid_argument&) { caught=true; }
++                require(caught,"invalid config rejected");
++            }
++        });
++        std::cout << "PASS " << suites << " suites; " << checks << " checks\n";
++        return 0;
++    } catch(const std::exception& e) {
++        std::cerr << "FAIL after " << checks << " checks: " << e.what() << '\n';
++        return 1;
++    }
++}
+diff --git a/src/acsl_flight/test/test_flight_config.cpp b/src/acsl_flight/test/test_flight_config.cpp
+new file mode 100644
+index 0000000..180764c
+--- /dev/null
++++ b/src/acsl_flight/test/test_flight_config.cpp
+@@ -0,0 +1,44 @@
++// SPDX-License-Identifier: BSD-3-Clause
++#include "flight_params.hpp"
++#include <filesystem>
++#include <iostream>
++#include <stdexcept>
++int main(int argc,char** argv) {
++    try {
++        if(argc!=3) throw std::runtime_error("Expected configuration path and temporary directory");
++        std::ifstream input(argv[1]);
++        nlohmann::json base; input>>base;
++        _flight_params_::FlightConfigReader reader;
++        auto read=[&](const nlohmann::json& j) {
++            auto path=std::filesystem::path(argv[2])/"flight_config_test.json";
++            { std::ofstream out(path); out<<j; }
++            return reader.readFlightConfig(path.string());
++        };
++        unsigned checks=0;
++        auto require=[&](bool condition) { ++checks; if(!condition) throw std::runtime_error("configuration assertion"); };
++        auto current=read(base);
++        require(current.odometry_initialization.control_frame=="auto");
++        require(current.odometry_initialization.min_samples==20);
++        require(current.odometry_initialization.stable_window_s==1.);
++        auto legacy=base; legacy.erase("OdometryInitialization");
++        require(read(legacy).odometry_initialization.min_samples==20);
++        for(const char* mode:{"world","startup_heading"}) {
++            auto j=base; j["OdometryInitialization"]["control_frame"]=mode;
++            require(read(j).odometry_initialization.control_frame==mode);
++        }
++        for(int kind=0;kind<5;++kind) {
++            auto j=base;
++            if(kind==0) j["OdometryInitialization"]["control_frame"]="typo";
++            if(kind==1) j["OdometryInitialization"]["trajectory_frame"]="world";
++            if(kind==2) j["OdometryInitialization"]["min_samples"]=-1;
++            if(kind==3) j["OdometryInitialization"]["odometry_timeout_s"]=0.;
++            if(kind==4) j["OdometryInitialization"]["stable_window_s"]=.01;
++            bool caught=false;
++            try { (void)read(j); } catch(const std::invalid_argument&) { caught=true; }
++            require(caught);
++        }
++        std::cout<<"PASS actual configuration reader: "<<checks<<" checks\n";
++    } catch(const std::exception& e) {
++        std::cerr<<"FAIL configuration reader: "<<e.what()<<'\n'; return 1;
++    }
++}
+diff --git a/src/acsl_flight/test/test_node_adapters.cpp b/src/acsl_flight/test/test_node_adapters.cpp
+new file mode 100644
+index 0000000..445273b
+--- /dev/null
++++ b/src/acsl_flight/test/test_node_adapters.cpp
+@@ -0,0 +1,138 @@
++// SPDX-License-Identifier: BSD-3-Clause
++// The actual read_pix.cpp and control.cpp are linked. ROS transport and the
++// controller are substituted; this verifies wiring, not middleware/flight.
++#include "read_pix.hpp"
++#include "control.hpp"
++#include <iostream>
++#include <stdexcept>
++
++using Odom=px4_msgs::msg::VehicleOdometry;
++using Motors=px4_msgs::msg::ActuatorMotors;
++using Heartbeat=px4_msgs::msg::OffboardControlMode;
++using Command=px4_msgs::msg::VehicleCommand;
++using Clock=vehicle_state_snapshot::Clock;
++static unsigned checks=0, scenarios=0;
++static void check(bool yes,const char* msg) { ++checks; if(!yes) throw std::runtime_error(msg); }
++static void clear() {
++    rclcpp::test::messages<Motors>.clear(); rclcpp::test::messages<Heartbeat>.clear();
++    rclcpp::test::messages<Command>.clear(); rclcpp::test::logs.clear();
++    test_controller::updates=test_controller::runs=0;
++    test_controller::run_hook={};
++}
++static unsigned arms(bool arm) {
++    unsigned count=0;
++    for(auto& c:rclcpp::test::messages<Command>)
++        if(c.command==Command::VEHICLE_CMD_COMPONENT_ARM_DISARM && c.param1==(arm?1.F:0.F)) ++count;
++    return count;
++}
++struct Mission {
++    flight_params params{};
++    vehicle_states vehicle;
++    Clock::time_point now=Clock::time_point(std::chrono::seconds(100));
++    std::unique_ptr<_read_pix_::read_odometryNode> odom;
++    std::unique_ptr<_control_::controlNode> control;
++    Odom msg;
++    int last_tick=-1;
++    Mission() {
++        clear();
++        params.arm_time=2.; params.start_time=3.; params.end_time=4.;
++        params.controller_rate=10; params.min_thrust_after_arm=.05;
++        params.mocap=true; params.vio=false;
++        params.odometry_initialization.stable_window_s=.3;
++        params.odometry_initialization.odometry_timeout_s=.25;
++        auto clock=[this]{return now;};
++        odom=std::make_unique<_read_pix_::read_odometryNode>(&vehicle,&params,clock);
++        control=std::make_unique<_control_::controlNode>(&vehicle,&params,"",clock);
++        msg.pose_frame=msg.velocity_frame=1;
++        msg.position={3.F,-2.F,1.F};
++        auto q=Eigen::Quaterniond(Eigen::AngleAxisd(1.3,Eigen::Vector3d::UnitZ())*
++            Eigen::AngleAxisd(.2,Eigen::Vector3d::UnitY())*Eigen::AngleAxisd(.1,Eigen::Vector3d::UnitX()));
++        msg.q={static_cast<float>(q.w()),static_cast<float>(q.x()),static_cast<float>(q.y()),static_cast<float>(q.z())};
++    }
++    void tick(int i,bool deliver=true,bool new_sample=true) {
++        now=Clock::time_point(std::chrono::seconds(100))+std::chrono::milliseconds(i*10);
++        if(deliver) {
++            if(new_sample) msg.timestamp=msg.timestamp_sample=1000000+static_cast<uint64_t>(i)*10000;
++            rclcpp::test::deliver(msg);
++        }
++        control->fire_timers(); last_tick=i;
++    }
++    void through(int n) { for(int i=last_tick+1;i<=n;++i) tick(i); }
++};
++
++int main() {
++    try {
++        {
++            Mission m; m.through(199);
++            check(arms(true)==0&&test_controller::runs==0,"no arm/control before configured time");
++            const auto s=m.vehicle.snapshot();
++            check(s.valid&&s.reference_ready,"callback captured reference");
++            check(std::abs(s.roll-.1)<1.e-6&&std::abs(s.pitch-.2)<1.e-6&&std::abs(s.yaw)<1.e-6,
++                  "callback preserves tilt and zeros heading coherently");
++            m.tick(200); check(arms(true)==1,"one arm at arm time");
++            m.tick(201);
++            auto idle=rclcpp::test::messages<Motors>.back();
++            for(int i=0;i<8;++i) check(std::abs(idle.control[i]-(i<TEST_MOTOR_COUNT?.05F:0.F))<1.e-6F,
++                                     "idle uses platform motor count");
++            m.through(299); check(test_controller::runs==0,"no control before start");
++            m.tick(300); check(test_controller::runs==1,"first valid control at start");
++            const auto& x=test_controller::last;
++            check(std::abs(x[0]-3.)<1.e-12,"controller time uses mission steady clock");
++            check(std::abs(x[11]-.1)<1.e-6&&std::abs(x[12]-.2)<1.e-6&&std::abs(x[13])<1.e-6,
++                  "controller receives corrected attitude from snapshot");
++            m.through(400); check(arms(false)==1,"normal end disarms once");
++            auto calls=test_controller::runs;
++            m.tick(401);
++            check(test_controller::runs==calls&&arms(false)==2,"terminal disarm retried without reactivation");
++            ++scenarios;
++        }
++        {
++            Mission m;
++            for(int i=0;i<=210;++i) m.tick(i,false);
++            check(arms(true)==0&&test_controller::runs==0,"missing odometry blocks arming");
++            m.through(310); check(arms(true)==0,"no delayed launch when odometry recovers");
++            ++scenarios;
++        }
++        {
++            Mission m; m.through(150); m.msg.position[0]+=1.F; m.through(210);
++            check(arms(true)==0,"reposition after capture blocks arming");
++            ++scenarios;
++        }
++        for(int failure=0;failure<5;++failure) {
++            Mission m; m.through(300);
++            auto heartbeats=rclcpp::test::messages<Heartbeat>.size();
++            auto motors=rclcpp::test::messages<Motors>.size();
++            auto calls=test_controller::runs;
++            if(failure==0) { ++m.msg.reset_counter; m.tick(301); }
++            if(failure==1) { m.msg.pose_frame=m.msg.velocity_frame=2; m.tick(301); }
++            if(failure==2) { m.msg.q={0,0,0,0}; m.tick(301); }
++            if(failure==3) {
++                // Old state can be consumed only within its configured timeout.
++                for(int i=301;i<=326;++i) m.tick(i,false);
++                heartbeats=rclcpp::test::messages<Heartbeat>.size();
++                motors=rclcpp::test::messages<Motors>.size();
++                calls=test_controller::runs;
++            }
++            if(failure==4) {
++                test_controller::run_hook=[&]{
++                    auto s=m.vehicle.snapshot(); s.valid=false; m.vehicle.publish_snapshot(s);
++                };
++                m.tick(301);
++                ++calls; // computed, but must not be published
++            }
++            check(rclcpp::test::messages<Heartbeat>.size()==heartbeats,"fault stops heartbeat");
++            check(rclcpp::test::messages<Motors>.size()==motors,"fault stops motor publication");
++            check(test_controller::runs==calls,"fault path controller calls");
++            check(arms(false)==0,"fault never forces an airborne disarm");
++            test_controller::run_hook={};
++            m.through(340);
++            check(rclcpp::test::messages<Motors>.size()==motors,"fault never auto resumes");
++            ++scenarios;
++        }
++        std::cout<<"PASS node adapters: "<<scenarios<<" scenarios; "<<checks
++                 <<" checks; "<<TEST_MOTOR_COUNT<<"-motor platform configuration\n";
++    } catch(const std::exception& e) {
++        std::cerr<<"FAIL adapters: "<<e.what()<<'\n';
++        return 1;
++    }
++}

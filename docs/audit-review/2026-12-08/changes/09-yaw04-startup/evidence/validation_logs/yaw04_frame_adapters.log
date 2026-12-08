@@ -1,0 +1,19 @@
+Compiling production frame/snapshot/activation tests
+PASS heading sweep preserves tilt, body rates and torque sign
+PASS 1000 randomized frame and rigid-body invariants
+PASS world mode and NED/FRD/body velocity combinations
+PASS stationarity, continuity and capture timing
+PASS invalid data rejected; unit normalization and recovery
+PASS duplicate and out-of-order samples do not refresh freshness
+PASS estimator/frame resets latch after capture and restart acquisition before capture
+PASS snapshot freshness and legacy API cannot fake readiness
+PASS concurrent coherent publication
+PASS activation gates, no late launch, terminal and fault behavior
+PASS configuration validation
+PASS 11 suites; 11152 checks
+Compiling actual node source with test transport/controller: 4 motors
+PASS node adapters: 12 scenarios; 62 checks; 4-motor platform configuration
+Compiling actual node source with test transport/controller: 8 motors
+PASS node adapters: 12 scenarios; 62 checks; 8-motor platform configuration
+Compiling actual configuration reader tests
+PASS actual configuration reader: 11 checks

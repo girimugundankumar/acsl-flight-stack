@@ -1,0 +1,52 @@
+TEST ONLY: 10% entrywise inertia bound in temporary gain copies; flight files unchanged.
+Test trajectory mode: normal (repository selection unchanged)
+Compiling actual controller: src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp
+analytic filter errors 3.41954e-06, 1.93683e-07, 1.14903e-08; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp: 24 checks
+Repeating integration regression in legacy rotational mode: src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp
+analytic filter errors 3.41954e-06, 1.93683e-07, 1.14903e-08; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/qrbp/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC.cpp: 24 checks
+Compiling actual controller: src/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.cpp
+analytic filter errors 5.14181e-10, 1.52714e-11, 4.75901e-13; ratios 33.6697, 32.0894
+PASS integration src/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.cpp: 25 checks
+Compiling actual controller: src/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA.cpp
+analytic filter errors 5.14181e-10, 1.52714e-11, 4.75901e-13; ratios 33.6697, 32.0894
+PASS integration src/control/platforms/qrbp/control_algorithms/MRAC_OMEGA/MRAC_OMEGA.cpp: 25 checks
+Compiling actual controller: src/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA.cpp
+analytic filter errors 2.19059e-07, 1.24075e-08, 7.36081e-10; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/qrbp/control_algorithms/PID_OMEGA/PID_OMEGA.cpp: 25 checks
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/BACKSTEPPING_GEOMETRIC/BACKSTEPPING_GEOMETRIC_TD.cpp
+analytic filter errors 8.45974e-06, 4.7916e-07, 2.84264e-08; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/quadm/control_algorithms/BACKSTEPPING_GEOMETRIC/BACKSTEPPING_GEOMETRIC_TD.cpp: 25 checks
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp
+analytic filter errors 2.2109e-06, 1.25226e-07, 7.42907e-09; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp: 27 checks
+Repeating integration regression in legacy rotational mode: src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp
+analytic filter errors 2.2109e-06, 1.25226e-07, 7.42907e-09; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp: 27 checks
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp
+analytic filter errors 2.21089e-06, 1.25225e-07, 7.42902e-09; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp: 27 checks
+Repeating integration regression in legacy rotational mode: src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp
+analytic filter errors 2.21089e-06, 1.25225e-07, 7.42902e-09; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_2L/MRAC_GEOMETRIC_2L_TD.cpp: 27 checks
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp
+analytic filter errors 1.78915e-05, 1.01338e-06, 6.01189e-08; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp: 27 checks
+Repeating integration regression in legacy rotational mode: src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp
+analytic filter errors 1.78915e-05, 1.01338e-06, 6.01189e-08; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC_NA_EBCI/MRAC_GEOMETRIC_NA_EBCI_TD.cpp: 27 checks
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD.cpp
+PASS integration src/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD.cpp: 24 checks
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/NMPC_HYBRID/NMPC_HYBRID_TD.cpp
+analytic filter errors 2.03527e-06, 1.15278e-07, 6.83892e-09; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/quadm/control_algorithms/NMPC_HYBRID/NMPC_HYBRID_TD.cpp: 26 checks
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/PID/PID_TD.cpp
+analytic filter errors 7.37954e-08, 4.17978e-09, 2.47967e-10; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/quadm/control_algorithms/PID/PID_TD.cpp: 26 checks
+Compiling actual controller: src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp
+analytic filter errors 2.93954e-06, 1.66496e-07, 9.87744e-09; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp: 27 checks
+Repeating integration regression in legacy rotational mode: src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp
+analytic filter errors 2.93954e-06, 1.66496e-07, 9.87744e-09; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp: 27 checks

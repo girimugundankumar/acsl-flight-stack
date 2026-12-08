@@ -1,0 +1,5 @@
+PASS: FS-002 patch applies to pinned dev.
+PASS: applied files match tested candidate SHA-256 hashes.
+PASS: FS-002 then FS-003 equals FS-003 then FS-002 for all candidate paths.
+PASS: review active source equals pinned dev; candidate source is isolated.
+PASS: cumulative target register preserves 43 FS and 14 YAW records.

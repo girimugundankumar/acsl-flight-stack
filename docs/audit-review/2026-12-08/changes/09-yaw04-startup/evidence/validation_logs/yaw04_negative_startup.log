@@ -1,0 +1,10 @@
+TEST ONLY: 10% entrywise inertia bound in temporary gain copies; flight files unchanged.
+Test trajectory mode: normal (repository selection unchanged)
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/PID/PID_TD.cpp
+FAIL initialization src/control/platforms/quadm/control_algorithms/PID/PID_TD.cpp: Euler angle differentiators start at commanded attitude equilibrium
+Traceback (most recent call last):
+  File "/workspace/scratch/63aab214f993/flightstack/src/acsl_flight/test/run_integration_tests.py", line 161, in <module>
+    subprocess.run([str(binary)],cwd=runtime,check=True)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/acsl-yaw-controllers-hdauelpc/controller_tests']' returned non-zero exit status 1.

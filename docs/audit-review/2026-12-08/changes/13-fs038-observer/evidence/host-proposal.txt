@@ -1,0 +1,17 @@
+Base commit: 807b4ec36055b924f6d6a0d0d360721eb1dd2269
+Committed src tree: 6b68dd231f925fffd6129505601bf9485b126713
+Local src changes included in build: src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.hpp, src/acsl_flight/include/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER_members.hpp, src/acsl_flight/src/control/platforms/qrbp/control_algorithms/MRAC_OBSERVER/MRAC_OBSERVER.cpp
+g++ (Debian 14.2.0-19) 14.2.0
+eigen: 9df21dc8b4b576a7aa5c0094daa8d7e8b8be60f0
+json: 8c391e04fe4195d8be862c97f38cfe10e2a3472e
+Boost 1_90, dt = 0.01 s, 5 cycles per case
+Max absolute component changes from baseline after the common warm-up
+case       | own derivative (position rate, velocity rate) | force [N] | torque [N m] | thrust [N] | motor
+mrao       | 0.0048015523 m/s, 0.7494573 m/s^2 | 0 | 0 | 0 | 0
+two_layer  | 0.02738028 m/s, 7.9045651 m/s^2 | 0 | 0 | 0 | 0
+measurement| 0.03 m measured x step | 0.93866044 | 0.24838922 | 0.085454931 | 0.044276893
+PASS: constructor gains, first-update seeding, packed derivatives/increments and next-tick unpacking
+PASS: production logs match 12 estimate components, 51 gain entries and five flags for all 20 rows
+Max scaled difference from a frozen-RHS increment (FS-006): 3.16e-16
+Seed squared Frobenius norms (Ky, Kg): [113427.71688329, 240420.99141526]
+Configured squared outer radii (Ky, Kg): [40050.0, 122700.0]

@@ -1,0 +1,122 @@
+[
+  {
+    "path": "src/acsl_flight/params/control_algorithms/qrbp/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+    "selection": "legacy",
+    "experimental_seed_settings": {
+      "reference_attitude_gain": 9.0,
+      "attitude_torque_gain": 0.24671421,
+      "reference_damping": [
+        6.3,
+        5.4,
+        0.9900000000000001
+      ],
+      "rate_damping": [
+        4.1809427999999995,
+        2.8498248,
+        0.11513329800000001
+      ],
+      "adaptation_rate": 1.0,
+      "inner_radius": 0.2,
+      "outer_radius": 0.3,
+      "leakage": 0.0,
+      "deadzone_start": 0.0,
+      "deadzone_end": 0.0
+    }
+  },
+  {
+    "path": "src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+    "selection": "legacy",
+    "experimental_seed_settings": {
+      "reference_attitude_gain": 10.0,
+      "attitude_torque_gain": 0.1061757,
+      "reference_damping": [
+        35.0,
+        30.0,
+        5.5
+      ],
+      "rate_damping": [
+        0.6098274,
+        0.5756751,
+        0.065828934
+      ],
+      "adaptation_rate": 1.0,
+      "inner_radius": 0.2,
+      "outer_radius": 0.3,
+      "leakage": 0.0,
+      "deadzone_start": 0.0,
+      "deadzone_end": 0.0
+    }
+  },
+  {
+    "path": "src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_2L/gains_MRAC_GEOMETRIC_2L.json",
+    "selection": "legacy",
+    "experimental_seed_settings": {
+      "reference_attitude_gain": 62.0,
+      "attitude_torque_gain": 0.39657618,
+      "reference_damping": [
+        35.0,
+        30.0,
+        30.0
+      ],
+      "rate_damping": [
+        0.6098274,
+        0.5756751,
+        0.9555813
+      ],
+      "adaptation_rate": 1.0,
+      "inner_radius": 0.2,
+      "outer_radius": 0.3,
+      "leakage": 0.0,
+      "deadzone_start": 0.0,
+      "deadzone_end": 0.0
+    }
+  },
+  {
+    "path": "src/acsl_flight/params/control_algorithms/quadm/MRAC_GEOMETRIC_NA_EBCI/gains_MRAC_GEOMETRIC_NA_EBCI.json",
+    "selection": "legacy",
+    "experimental_seed_settings": {
+      "reference_attitude_gain": 62.0,
+      "attitude_torque_gain": 0.39657618,
+      "reference_damping": [
+        35.0,
+        30.0,
+        30.0
+      ],
+      "rate_damping": [
+        0.6098274,
+        0.5756751,
+        0.9555813
+      ],
+      "adaptation_rate": 1.0,
+      "inner_radius": 0.2,
+      "outer_radius": 0.3,
+      "leakage": 0.0,
+      "deadzone_start": 0.0,
+      "deadzone_end": 0.0
+    }
+  },
+  {
+    "path": "src/acsl_flight/params/control_algorithms/x8/MRAC_GEOMETRIC/gains_MRAC_GEOMETRIC.json",
+    "selection": "legacy",
+    "experimental_seed_settings": {
+      "reference_attitude_gain": 31.0,
+      "attitude_torque_gain": 0.43093968,
+      "reference_damping": [
+        28.0,
+        24.0,
+        24.0
+      ],
+      "rate_damping": [
+        1.4301441,
+        1.2511152,
+        1.2598938
+      ],
+      "adaptation_rate": 1.0,
+      "inner_radius": 0.2,
+      "outer_radius": 0.3,
+      "leakage": 0.0,
+      "deadzone_start": 0.0,
+      "deadzone_end": 0.0
+    }
+  }
+]

@@ -1,0 +1,16 @@
+TEST ONLY: 10% entrywise inertia bound in temporary gain copies; flight files unchanged.
+Test trajectory mode: normal (repository selection unchanged)
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD.cpp
+PASS integration src/control/platforms/quadm/control_algorithms/NMPC/NMPC_TD.cpp: 24 checks
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/NMPC_HYBRID/NMPC_HYBRID_TD.cpp
+analytic filter errors 4.62245e-05, 2.61586e-06, 1.55124e-07; ratios 17.6709, 16.863
+PASS integration src/control/platforms/quadm/control_algorithms/NMPC_HYBRID/NMPC_HYBRID_TD.cpp: 26 checks
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/PID/PID_TD.cpp
+analytic filter errors 4.62245e-05, 2.61586e-06, 1.55124e-07; ratios 17.6709, 16.863
+PASS integration src/control/platforms/quadm/control_algorithms/PID/PID_TD.cpp: 26 checks
+Compiling actual controller: src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp
+analytic filter errors 4.62241e-05, 2.61583e-06, 1.55122e-07; ratios 17.6709, 16.863
+PASS integration src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp: 27 checks
+Repeating integration regression in legacy rotational mode: src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp
+analytic filter errors 4.62241e-05, 2.61583e-06, 1.55122e-07; ratios 17.6709, 16.863
+PASS integration src/control/platforms/x8/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_X8.cpp: 27 checks

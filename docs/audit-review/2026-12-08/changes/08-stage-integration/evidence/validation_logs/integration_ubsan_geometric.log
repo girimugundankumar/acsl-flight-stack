@@ -1,0 +1,8 @@
+TEST ONLY: 10% entrywise inertia bound in temporary gain copies; flight files unchanged.
+Test trajectory mode: normal (repository selection unchanged)
+Compiling actual controller: src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp
+analytic filter errors 2.2109e-06, 1.25226e-07, 7.42907e-09; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp: 27 checks
+Repeating integration regression in legacy rotational mode: src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp
+analytic filter errors 2.2109e-06, 1.25226e-07, 7.42907e-09; ratios 17.6553, 16.8562
+PASS integration src/control/platforms/quadm/control_algorithms/MRAC_GEOMETRIC/MRAC_GEOMETRIC_TD.cpp: 27 checks
